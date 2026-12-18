@@ -76,6 +76,9 @@ func WriteOutboxRecord(directory, objectID string, revision uint64, record Outbo
 	if err := os.MkdirAll(directory, 0o700); err != nil {
 		return "", fmt.Errorf("create metadata outbox: %w", err)
 	}
+	if err := validateOutboxDirectory(directory); err != nil {
+		return "", err
+	}
 	suffix := "01-announcement"
 	if record.Type == OutboxWithdrawal {
 		suffix = "02-withdrawal"
@@ -130,10 +133,15 @@ func ReadOutbox(directory string) ([]OutboxRecord, error) {
 	if strings.TrimSpace(directory) == "" {
 		return nil, nil
 	}
-	entries, err := os.ReadDir(directory)
-	if errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Lstat(directory); errors.Is(err, os.ErrNotExist) {
 		return nil, nil
+	} else if err != nil {
+		return nil, fmt.Errorf("stat metadata outbox: %w", err)
 	}
+	if err := validateOutboxDirectory(directory); err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(directory)
 	if err != nil {
 		return nil, fmt.Errorf("read metadata outbox: %w", err)
 	}
@@ -196,4 +204,15 @@ func OutboxRecordID(record OutboxRecord) ([sha256.Size]byte, error) {
 		return [sha256.Size]byte{}, fmt.Errorf("encode outbox record identity: %w", err)
 	}
 	return sha256.Sum256(encoded), nil
+}
+
+func validateOutboxDirectory(directory string) error {
+	info, err := os.Lstat(directory)
+	if err != nil {
+		return fmt.Errorf("stat metadata outbox: %w", err)
+	}
+	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf("%w: outbox must be a non-symlink directory not writable by group or others", ErrInvalidOutboxRecord)
+	}
+	return nil
 }
