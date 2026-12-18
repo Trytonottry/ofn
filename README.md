@@ -50,6 +50,7 @@ See [the data-plane MVP profile](docs/roadmap/MVP-DATA-PLANE.md) and [the roadma
 - [Governance](docs/governance/GOVERNANCE.md)
 - [Roadmap](docs/roadmap/ROADMAP.md)
 - [Data-plane MVP profile](docs/roadmap/MVP-DATA-PLANE.md)
+- [Network-namespace lab runbook](docs/operations/NETWORK-NAMESPACE-LAB.md)
 - [ofnd operations](docs/operations/OFND.md)
 - [ofnctl provisioning CLI](docs/operations/OFNCTL.md)
 - [current control-plane lab](docs/operations/TWO-DOMAIN-LAB.md)
