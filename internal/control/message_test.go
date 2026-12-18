@@ -19,12 +19,12 @@ func testGreeting() Greeting {
 	var domain identity.DomainID
 	domain[0] = 1
 	return Greeting{
-		ProtocolFamily: ProtocolFamily,
-		MinVersion: 1,
-		MaxVersion: 1,
-		DomainID: domain,
-		Capabilities: []Capability{{ID: "metadata.exchange", Mandatory: true}, {ID: "liveness", Mandatory: false}},
-		Implementation: "ofnd-test",
+		ProtocolFamily : ProtocolFamily,
+		MinVersion     : 1,
+		MaxVersion     : 1,
+		DomainID       : domain,
+		Capabilities   : []Capability{{ID: "metadata.exchange", Mandatory: true}, {ID: "liveness", Mandatory: false}},
+		Implementation : "ofnd-test",
 	}
 }
 
@@ -145,8 +145,8 @@ func TestPayloadValidation(t *testing.T) {
 
 func TestDecodeRejectsUnknownMessageType(t *testing.T) {
 	encoded, err := codec.Encode(envelope{
-		Version: ProtocolVersion, Type: MessageType("remote_exec"),
-		SessionEpoch: testEpoch(), Sequence: 1, Payload: []byte{0xa0},
+		Version      : ProtocolVersion, Type: MessageType("remote_exec"),
+		SessionEpoch : testEpoch(), Sequence: 1, Payload: []byte{0xa0},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -158,8 +158,8 @@ func TestDecodeRejectsUnknownMessageType(t *testing.T) {
 
 func TestDecodeRejectsUnsupportedVersion(t *testing.T) {
 	encoded, err := codec.Encode(envelope{
-		Version: ProtocolVersion + 1, Type: MessageHeartbeat,
-		SessionEpoch: testEpoch(), Sequence: 1, Payload: []byte{0xa0},
+		Version      : ProtocolVersion + 1, Type: MessageHeartbeat,
+		SessionEpoch : testEpoch(), Sequence: 1, Payload: []byte{0xa0},
 	})
 	if err != nil {
 		t.Fatal(err)

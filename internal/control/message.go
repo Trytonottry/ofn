@@ -13,14 +13,14 @@ import (
 )
 
 const (
-	ProtocolFamily         = "ofn.control"
+	ProtocolFamily = "ofn.control"
 	ProtocolVersion uint16 = 1
 
-	MaxCapabilities        = 64
-	MaxCapabilityIDSize    = 128
-	MaxImplementationSize  = 128
-	MaxDiagnosticSize      = 512
-	MaxSignedMetadataSize  = 768 << 10
+	MaxCapabilities       = 64
+	MaxCapabilityIDSize   = 128
+	MaxImplementationSize = 128
+	MaxDiagnosticSize     = 512
+	MaxSignedMetadataSize = 768 << 10
 )
 
 type MessageType string
@@ -148,8 +148,8 @@ func EncodeMessage(epoch SessionEpoch, sequence uint64, payload any) ([]byte, er
 	}
 
 	return codec.Encode(envelope{
-		Version: ProtocolVersion, Type: messageType,
-		SessionEpoch: epoch, Sequence: sequence, Payload: encodedPayload,
+		Version      : ProtocolVersion, Type: messageType,
+		SessionEpoch : epoch, Sequence: sequence, Payload: encodedPayload,
 	})
 }
 
@@ -199,7 +199,7 @@ func typeOf(payload any) (MessageType, error) {
 		return MessageError, nil
 	case SessionClose, *SessionClose:
 		return MessageClose, nil
-	default:
+	default :
 		return "", ErrUnknownMessageType
 	}
 }
@@ -218,7 +218,7 @@ func newPayload(messageType MessageType) (any, error) {
 		return &ProtocolError{}, nil
 	case MessageClose:
 		return &SessionClose{}, nil
-	default:
+	default :
 		return nil, fmt.Errorf("%w: %q", ErrUnknownMessageType, messageType)
 	}
 }
@@ -272,7 +272,7 @@ func validatePayload(payload any) error {
 			return errors.New("nil session close")
 		}
 		return validatePayload(*value)
-	default:
+	default :
 		return ErrUnknownMessageType
 	}
 	return nil
@@ -309,7 +309,7 @@ func validateError(value ProtocolError) error {
 	case ErrorUnsupportedVersion, ErrorCapabilityUnavailable, ErrorIdentityMismatch,
 		ErrorPeeringDenied, ErrorInvalidMetadata, ErrorStaleMessage, ErrorMalformedMessage,
 		ErrorResourceLimit, ErrorInternal:
-	default:
+	default :
 		return errors.New("unknown error code")
 	}
 	if len(value.Detail) > MaxDiagnosticSize {
@@ -322,7 +322,7 @@ func validCloseReason(reason CloseReason) bool {
 	switch reason {
 	case CloseNormal, CloseShutdown, CloseProtocolError, ClosePolicy:
 		return true
-	default:
+	default :
 		return false
 	}
 }
