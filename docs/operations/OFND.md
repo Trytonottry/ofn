@@ -4,7 +4,7 @@
 
 The current runtime supports one explicitly configured peer per process. It accepts inbound TCP/TLS connections, optionally maintains one outbound connection, negotiates the OFN control session, exchanges heartbeats, and accepts correctly signed metadata announcements and withdrawals into the local persistent state store.
 
-Local metadata publication is queued in a durable outbox directory and sent when a peer control session is established. The receiver verifies the signed object or withdrawal and persists its revision state. Outbox records are retained and replayed on subsequent sessions; there is no delivery acknowledgement or automatic outbox garbage collection yet. The daemon still does **not** authorize access to services, exchange routes, forward traffic, modify firewall rules, or provide a multi-peer trust store.
+Local metadata publication is queued in a durable outbox directory. `ofnd` scans it when a peer control session is established and polls it every two seconds while the session is active. The receiver verifies the signed object or withdrawal and persists its revision state. Outbox records are retained and replayed on subsequent sessions; there is no delivery acknowledgement or automatic outbox garbage collection yet. The daemon still does **not** authorize access to services, exchange routes, forward traffic, modify firewall rules, or provide a multi-peer trust store.
 
 ## Build
 
@@ -46,7 +46,7 @@ Start from [the example configuration](../examples/ofnd.json). Configure each si
 - `peer_metadata_public_key_file`: the remote domain's raw 32-byte Ed25519 metadata public key.
 - `tls_certificate_file` / `tls_private_key_file`: this gateway's TLS certificate and private key.
 - `state_file`: persistent accepted metadata revisions and withdrawal tombstones.
-- `outbox_directory`: optional local directory containing signed announcements and withdrawals queued by `ofnctl`; all `.cbor` records are replayed in filename order after session establishment.
+- `outbox_directory`: optional local directory containing signed announcements and withdrawals queued by `ofnctl`; all `.cbor` records are replayed in filename order after session establishment and new records are picked up by the two-second poll.
 - `listen_address`: optional inbound listener address.
 - `connect_address`: optional outbound peer address.
 
