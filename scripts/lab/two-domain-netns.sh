@@ -114,9 +114,10 @@ table inet ofn_filter {
 }
 NFT
 
-# Two local services and one remote service. The second remote port is a
-# deliberate negative-test target and must remain unreachable from Domain A.
-ip netns exec ofn-client-a python3 -m http.server 8080 --bind 0.0.0.0 >"$TMP_DIR/client-a.log" 2>&1 &
+# One local HTTP service on each gateway and one remote service. The second
+# remote port is a negative-test target and must remain unreachable from A.
+ip netns exec ofn-gw-a python3 -m http.server 8081 --bind 10.240.1.1 >"$TMP_DIR/local-a.log" 2>&1 &
+ip netns exec ofn-gw-b python3 -m http.server 8081 --bind 10.240.2.1 >"$TMP_DIR/local-b.log" 2>&1 &
 ip netns exec ofn-service-b python3 -m http.server 8443 --bind 0.0.0.0 >"$TMP_DIR/service-b-8443.log" 2>&1 &
 ip netns exec ofn-service-b python3 -m http.server 8444 --bind 0.0.0.0 >"$TMP_DIR/service-b-8444.log" 2>&1 &
 sleep 1
@@ -132,8 +133,9 @@ expect_blocked() {
   fi
 }
 
-echo "[1/6] local services are reachable"
-check_http ofn-client-a http://127.0.0.1:8080/
+echo "[1/6] local LAN services are reachable"
+check_http ofn-client-a http://10.240.1.1:8081/
+check_http ofn-service-b http://10.240.2.1:8081/
 check_http ofn-service-b http://127.0.0.1:8443/
 
 echo "[2/6] wait for WireGuard handshake"
@@ -155,7 +157,8 @@ expect_blocked ofn-service-b http://10.240.1.10:8080/
 
 echo "[5/6] local services survive inter-domain tunnel failure"
 ip -n ofn-gw-a link set wg0 down
-check_http ofn-client-a http://127.0.0.1:8080/
+check_http ofn-client-a http://10.240.1.1:8081/
+check_http ofn-service-b http://10.240.2.1:8081/
 check_http ofn-service-b http://127.0.0.1:8443/
 expect_blocked ofn-client-a http://10.240.2.20:8443/
 
