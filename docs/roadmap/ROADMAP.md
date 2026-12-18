@@ -154,7 +154,8 @@ Implemented and covered by CI (continued):
 - Initial deployment and configuration documentation with a sample JSON configuration.
 
 Not yet implemented:
-- `ofnctl` for Domain ID/key generation, peer configuration management, and local status.
+- `ofnctl` identity provisioning: random Domain ID and Ed25519 metadata key pair generation, TLS certificate/key generation, SPKI fingerprint calculation, and daemon configuration/state validation.
+- Peer configuration management, local status, key rotation, revocation, and recovery workflows.
 - Multiple peers per daemon and local metadata publication/signing.
 - A full daemon-level partition test that stops the remote gateway while independently probing local services.
 - systemd packaging, upgrade/recovery procedures, and operational observability beyond structured logs.
