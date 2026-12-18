@@ -51,6 +51,7 @@ See [the data-plane MVP profile](docs/roadmap/MVP-DATA-PLANE.md) and [the roadma
 - [Roadmap](docs/roadmap/ROADMAP.md)
 - [Data-plane MVP profile](docs/roadmap/MVP-DATA-PLANE.md)
 - [Network-namespace lab runbook](docs/operations/NETWORK-NAMESPACE-LAB.md)
+- [Physical infrastructure and equipment requirements](docs/operations/PHYSICAL-INFRASTRUCTURE.md)
 - [ofnd operations](docs/operations/OFND.md)
 - [ofnctl provisioning CLI](docs/operations/OFNCTL.md)
 - [current control-plane lab](docs/operations/TWO-DOMAIN-LAB.md)
