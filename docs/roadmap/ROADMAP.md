@@ -151,7 +151,7 @@ Implemented and covered by CI (continued):
 - TLS 1.3 mutual authentication, pinned peer identity, session negotiation, heartbeat, graceful shutdown, and bounded connection handling.
 - Runtime processing of authenticated metadata announcements and withdrawals into the persistent revision store.
 - `ofnctl metadata publish` and `metadata withdraw` commands that create signed immutable outbox records.
-- `ofnd` replays the configured outbox after session establishment; receiver-side signature, expiry, revision, and withdrawal validation are exercised by a two-node integration test.
+- `ofnd` replays the configured outbox after session establishment and polls for new records during active sessions; receiver-side signature, expiry, revision, and withdrawal validation are exercised by a two-node integration test.
 - Configuration validation tests, including rejection of permissive TLS private-key permissions.
 - Two-node daemon-runtime integration test covering pinned TLS establishment, control-session negotiation, and orderly shutdown.
 - Initial deployment and configuration documentation with a sample JSON configuration.
