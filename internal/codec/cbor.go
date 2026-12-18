@@ -13,9 +13,9 @@ import (
 const DefaultMaxEncodedSize = 1 << 20
 
 var (
-	ErrEmptyInput          = errors.New("empty CBOR input")
-	ErrInputTooLarge       = errors.New("CBOR input exceeds maximum size")
-	ErrInvalidDestination  = errors.New("CBOR destination must be a non-nil pointer")
+	ErrEmptyInput           = errors.New("empty CBOR input")
+	ErrInputTooLarge        = errors.New("CBOR input exceeds maximum size")
+	ErrInvalidDestination   = errors.New("CBOR destination must be a non-nil pointer")
 	ErrNonDeterministicCBOR = errors.New("CBOR input is not core deterministic")
 )
 
