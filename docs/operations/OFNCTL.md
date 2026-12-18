@@ -88,7 +88,7 @@ Withdraw a previously published object at its current revision:
   -outbox /var/lib/ofn/outbox
 ```
 
-Set `outbox_directory` in `ofnd.json` to the same directory. `ofnd` sends all validated `.cbor` records after each peer session is established. Announcement records sort before withdrawal records for the same object and revision. The receiver validates the authenticated peer Domain ID, pinned metadata signing key, signature, expiry, and revision before persisting the result.
+Set `outbox_directory` in `ofnd.json` to the same directory. `ofnd` sends all validated `.cbor` records after each peer session is established and polls for new records every two seconds while the session is active. Announcement records sort before withdrawal records for the same object and revision. The receiver validates the authenticated peer Domain ID, pinned metadata signing key, signature, expiry, and revision before persisting the result.
 
 Outbox records are intentionally retained and replayed after reconnect. This provides retry by replay and relies on receiver-side idempotency, but it is **not** a delivery acknowledgement protocol. There is currently no per-peer cursor, success receipt, or garbage collection. Keep the outbox bounded and back it up with the local domain's operational data.
 
