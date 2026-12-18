@@ -1,52 +1,45 @@
 # Open Federation Network (OFN)
 
-**Open Federation Network** is a proposed open-source architecture for interconnecting independently operated networks through interoperable protocols.
+**Open Federation Network** is an open-source project for interconnecting independently operated local networks and sharing selected resources across them.
 
-OFN is intended to support a federation of autonomous network domains. Each domain controls its own infrastructure, identities, resources, admission policies, and operational decisions. Domains may establish selective connectivity without delegating administrative control to a global authority.
+OFN is intended to support autonomous network domains. Each domain controls its own infrastructure, identities, resources, admission policies, and operational decisions. Domains can establish selective connectivity without delegating administrative control to a global authority.
 
-> **Project status:** Experimental two-domain prototype. The repository includes an initial `ofnd` runtime and signed metadata outbox publication; it is not production-ready and has not undergone an independent security review.
+> **Project status:** Experimental control-plane prototype. The next milestone is a working two-domain IPv4 intranet data plane. The current `ofnd` runtime exchanges authenticated control messages and signed metadata; it does not yet route user traffic or provide LAN-to-LAN connectivity. The project is not production-ready and has not undergone an independent security review.
 
 ## Goals
 
-- Enable independently operated network domains to discover and interconnect.
-- Support hybrid transports, including privately operated links and existing IP networks.
+- Connect independently operated local networks over available IP-capable transports, including private links and existing networks.
+- Allow users to access explicitly shared services across domains.
+- Preserve local services and local operation during external connectivity loss.
+- Keep network reachability, identity, trust, and service authorization as separate decisions.
 - Use pseudonymous, cryptographically verifiable identities without requiring a global account provider.
-- Keep trust, reachability, and authorization as separate decisions.
-- Preserve useful local operation during loss of external connectivity.
-- Develop specifications and implementations through open community processes.
-- Permit independent implementations and gradual deployment.
+- Keep each domain autonomous and locally administered.
+- Develop open specifications that permit independent implementations.
 
 ## Non-goals
 
 - Replacing the public Internet in one deployment or attempting a flag-day migration.
 - Creating a new general-purpose IP stack or inventing cryptographic primitives.
+- Treating peering or a network route as blanket authorization.
 - Guaranteeing anonymity, censorship resistance, or immunity from legal process.
-- Requiring every participant to trust every other participant.
 - Requiring a blockchain, token, global directory, or central control plane.
 - Replicating all user data across all participating domains.
 
 ## Architectural model
 
-OFN separates the system into:
+1. **Physical transport:** Ethernet, fiber, Wi-Fi, radio, satellite, or existing IP networks.
+2. **Data plane:** standard IP connectivity between explicitly connected domains. The first MVP uses WireGuard and operator-configured static routes.
+3. **Control plane:** domain identity, authenticated peering, and signed metadata. The experimental `ofnd` runtime currently implements part of this layer.
+4. **Policy and services:** local firewall policy plus service-level authentication and authorization.
+5. **Applications:** messaging, repositories, libraries, collaboration, and other services selected by participating domains.
 
-1. **Transport:** physical and logical connectivity, using available technologies.
-2. **Network:** addressing, reachability, and routing within and between domains.
-3. **Identity and trust:** keys, pseudonyms, credentials, and scoped trust decisions.
-4. **Federation:** domain discovery, peering agreements, route and service announcements.
-5. **Resources:** publication and controlled access to services and content.
-6. **Applications:** messaging, repositories, libraries, collaboration, and other services.
+The control plane and data plane are separate. A successful `ofnd` session does not create a tunnel, install routes, or authorize service access.
 
-Governance, security, observability, and configuration are cross-cutting concerns.
+## First working MVP
 
-## Design principles
+Two independently administered IPv4 LANs are connected through a WireGuard tunnel over an available IP-capable link. Static routes provide reachability. Firewall policy allows one explicitly selected TCP service and denies unrelated traffic. Each domain's local services continue to work if the inter-domain link fails.
 
-- Autonomy by default.
-- Explicit, scoped trust.
-- No mandatory global coordinator.
-- Local-first operation.
-- Least privilege and data minimization.
-- Open specifications and interoperability.
-- Incremental deployment and operational simplicity.
+See [the data-plane MVP profile](docs/roadmap/MVP-DATA-PLANE.md) and [the roadmap](docs/roadmap/ROADMAP.md).
 
 ## Documentation
 
@@ -56,15 +49,23 @@ Governance, security, observability, and configuration are cross-cutting concern
 - [Threat model](docs/security/THREAT-MODEL.md)
 - [Governance](docs/governance/GOVERNANCE.md)
 - [Roadmap](docs/roadmap/ROADMAP.md)
+- [Data-plane MVP profile](docs/roadmap/MVP-DATA-PLANE.md)
 - [ofnd operations](docs/operations/OFND.md)
 - [ofnctl provisioning CLI](docs/operations/OFNCTL.md)
-- [two-domain deployment lab](docs/operations/TWO-DOMAIN-LAB.md)
+- [current control-plane lab](docs/operations/TWO-DOMAIN-LAB.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
 ## Development
 
-The initial Go prototype is under active development. See [the implementation profile](docs/decisions/0001-initial-two-domain-prototype-profile.md), [the roadmap](docs/roadmap/ROADMAP.md), and the [two-domain deployment runbook](docs/operations/TWO-DOMAIN-LAB.md). Build the daemon and provisioning CLI with `go build ./cmd/ofnd` and `go build ./cmd/ofnctl`. See [the metadata publication guide](docs/operations/OFNCTL.md#sign-and-queue-metadata) for signing and publishing metadata between peers.
+The initial Go control-plane prototype is under active development. Build it with:
+
+```sh
+go build ./cmd/ofnd
+go build ./cmd/ofnctl
+```
+
+The current [two-domain lab](docs/operations/TWO-DOMAIN-LAB.md) validates control-channel establishment and metadata exchange only. It is not yet the working intranet data-plane deployment described by the MVP profile.
 
 ## License
 
