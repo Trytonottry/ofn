@@ -83,18 +83,26 @@ func newTwoDomainChannels(
 	pinB := channelPin(t, domainA, certA)
 
 	sessionA, err := New(Config{
-		Role: RoleInitiator, LocalDomainID: domainA, ExpectedPeer: pinA,
-		TLSState: tlsA.ConnectionState(), MinVersion: 1, MaxVersion: 1,
-		Capabilities: []control.Capability{{ID: "heartbeat", Mandatory: true}},
+		Role:           RoleInitiator,
+		LocalDomainID:  domainA,
+		ExpectedPeer:   pinA,
+		TLSState:       tlsA.ConnectionState(),
+		MinVersion:     1,
+		MaxVersion:     1,
+		Capabilities:   []control.Capability{{ID: "heartbeat", Mandatory: true}},
 		Implementation: "ofn-integration-test",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	sessionB, err := New(Config{
-		Role: RoleResponder, LocalDomainID: domainB, ExpectedPeer: pinB,
-		TLSState: tlsB.ConnectionState(), MinVersion: 1, MaxVersion: 1,
-		Capabilities: []control.Capability{{ID: "heartbeat", Mandatory: true}},
+		Role:           RoleResponder,
+		LocalDomainID:  domainB,
+		ExpectedPeer:   pinB,
+		TLSState:       tlsB.ConnectionState(),
+		MinVersion:     1,
+		MaxVersion:     1,
+		Capabilities:   []control.Capability{{ID: "heartbeat", Mandatory: true}},
 		Implementation: "ofn-integration-test",
 	})
 	if err != nil {
