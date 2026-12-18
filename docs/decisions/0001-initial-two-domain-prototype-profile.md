@@ -104,7 +104,7 @@ The nested payload encoding keeps message-specific schemas strict: unknown field
 
 The greeting carries the protocol family identifier, supported minimum/maximum protocol versions, sender Domain ID, bounded capability identifiers with mandatory/optional flags, and an optional bounded implementation identifier. The receiver MUST compare the sender Domain ID with the authenticated TLS channel identity before accepting the greeting.
 
-Metadata announcements carry an opaque RFC-0001 signed metadata object; metadata withdrawal carries an object identifier, non-zero revision, and Ed25519 signature. Cryptographic verification, signer scope, revision/freshness checks, and local authorization remain the responsibility of the metadata-processing layer and MUST occur before state changes.
+Metadata announcements carry an opaque RFC-0001 signed metadata object; metadata withdrawal carries an object identifier, non-zero revision, and Ed25519 signature. The withdrawal signature covers the deterministic-CBOR encoding of `{domain_id, object_id, revision}`, prefixed by the domain-separation context `OFN-METADATA-WITHDRAWAL\\x00v1\\x00`. The Domain ID is the authenticated remote domain and the verification key is the metadata-signing key pinned in local peer configuration. Cryptographic verification, signer scope, revision/freshness checks, and local authorization remain the responsibility of the metadata-processing layer and MUST occur before state changes.
 
 The common envelope requires a non-zero session epoch and positive sequence number. Session sequence/replay enforcement is performed by the session state machine, not by the serialization codec. The initial schema limits capability count to 64, capability identifiers to 128 ASCII characters, implementation identifiers to 128 bytes, error details to 512 bytes, and signed metadata payloads to 768 KiB. The outer encoded message remains subject to the 1 MiB codec/frame limit.
 
@@ -114,7 +114,7 @@ Do not implement arbitrary RPC, route announcements, route installation, forward
 
 Use local files for initial configuration and key material. Persist accepted metadata revision/withdrawal state in a small local SQLite database only if the implementation demonstrates that atomic file-backed state is insufficient; the first implementation should prefer a single-writer, atomic state file to minimize dependencies.
 
-Any persisted anti-replay state MUST survive daemon restart. A restart MUST NOT make a previously rejected stale revision acceptable.
+Any persisted anti-replay state MUST survive daemon restart. A restart MUST NOT make a previously rejected stale revision acceptable. The first implementation uses one deterministic-CBOR state file, one writer per daemon process, a temporary file in the same directory, file `fsync`, atomic rename, and directory `fsync`. Newly written state files use mode `0600`; no cross-process writer coordination is provided. Revision tombstones are retained after withdrawal and expiry so an older announcement cannot become acceptable after restart.
 
 ### 7. Deployment topology
 
