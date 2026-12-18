@@ -3,6 +3,7 @@ package metadata
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -117,16 +118,18 @@ func TestWriteOutboxRecordRejectsFilenameIdentityMismatch(t *testing.T) {
 
 func TestReadOutboxEnforcesTotalSizeLimit(t *testing.T) {
 	directory := t.TempDir()
-	path := filepath.Join(directory, "oversized.cbor")
-	file, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := file.Truncate(MaxOutboxBytes + 1); err != nil {
-		t.Fatal(err)
-	}
-	if err := file.Close(); err != nil {
-		t.Fatal(err)
+	for i := 0; i < 44; i++ {
+		path := filepath.Join(directory, fmt.Sprintf("record-%02d.cbor", i))
+		file, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := file.Truncate(MaxObjectSize); err != nil {
+			t.Fatal(err)
+		}
+		if err := file.Close(); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := ReadOutbox(directory); err == nil {
 		t.Fatal("expected total outbox size limit to be enforced")
