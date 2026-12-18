@@ -53,25 +53,6 @@ func TestTwoNodesExchangeSignedMetadataAndWithdrawal(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	withdrawnAnnouncement, err := metadata.CreateAnnouncementRecord(metadata.Object{
-		DomainID: domainA, ObjectID: "withdrawn-card", ObjectType: "domain",
-		Revision: 3, IssuedAt: now.Unix(), ExpiresAt: now.Add(time.Hour).Unix(),
-		Payload: []byte("metadata to be withdrawn"),
-	}, privateA)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := metadata.WriteOutboxRecord(outbox, "withdrawn-card", 3, withdrawnAnnouncement); err != nil {
-		t.Fatal(err)
-	}
-	withdrawal, err := metadata.CreateWithdrawalRecord(domainA, "withdrawn-card", 3, privateA)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := metadata.WriteOutboxRecord(outbox, "withdrawn-card", 3, withdrawal); err != nil {
-		t.Fatal(err)
-	}
-
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -99,6 +80,26 @@ func TestTwoNodesExchangeSignedMetadataAndWithdrawal(t *testing.T) {
 	}()
 
 	waitForMetadata(t, nodeB, domainA, "domain-card", false, 1)
+
+	// Queue a new announcement and withdrawal while the control session is already active.
+	withdrawnAnnouncement, err := metadata.CreateAnnouncementRecord(metadata.Object{
+		DomainID: domainA, ObjectID: "withdrawn-card", ObjectType: "domain",
+		Revision: 3, IssuedAt: now.Unix(), ExpiresAt: now.Add(time.Hour).Unix(),
+		Payload: []byte("metadata to be withdrawn"),
+	}, privateA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := metadata.WriteOutboxRecord(outbox, "withdrawn-card", 3, withdrawnAnnouncement); err != nil {
+		t.Fatal(err)
+	}
+	withdrawal, err := metadata.CreateWithdrawalRecord(domainA, "withdrawn-card", 3, privateA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := metadata.WriteOutboxRecord(outbox, "withdrawn-card", 3, withdrawal); err != nil {
+		t.Fatal(err)
+	}
 	waitForMetadata(t, nodeB, domainA, "withdrawn-card", true, 3)
 
 	cancel()
