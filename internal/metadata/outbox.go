@@ -72,22 +72,40 @@ func WriteOutboxRecord(directory, objectID string, revision uint64, record Outbo
 	if err != nil {
 		return "", fmt.Errorf("encode outbox record: %w", err)
 	}
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	file, err := os.CreateTemp(directory, ".ofn-outbox-*")
 	if err != nil {
-		return "", fmt.Errorf("create outbox record: %w", err)
+		return "", fmt.Errorf("create temporary outbox record: %w", err)
+	}
+	tempPath := file.Name()
+	defer os.Remove(tempPath)
+	if err := file.Chmod(0o600); err != nil {
+		_ = file.Close()
+		return "", err
 	}
 	if _, err := file.Write(encoded); err != nil {
 		_ = file.Close()
-		_ = os.Remove(path)
 		return "", err
 	}
 	if err := file.Sync(); err != nil {
 		_ = file.Close()
-		_ = os.Remove(path)
 		return "", err
 	}
 	if err := file.Close(); err != nil {
-		_ = os.Remove(path)
+		return "", err
+	}
+	// Linking publishes the complete file atomically and fails if the name exists.
+	if err := os.Link(tempPath, path); err != nil {
+		return "", fmt.Errorf("publish outbox record: %w", err)
+	}
+	if err := os.Remove(tempPath); err != nil {
+		return "", fmt.Errorf("remove temporary outbox record: %w", err)
+	}
+	directoryFile, err := os.Open(directory)
+	if err != nil {
+		return "", err
+	}
+	defer directoryFile.Close()
+	if err := directoryFile.Sync(); err != nil {
 		return "", err
 	}
 	return path, nil
