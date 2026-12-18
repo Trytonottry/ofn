@@ -150,6 +150,7 @@ Implemented and covered by CI (continued):
 - TLS 1.3 mutual authentication, pinned peer identity, session negotiation, heartbeat, graceful shutdown, and bounded connection handling.
 - Runtime processing of authenticated metadata announcements and withdrawals into the persistent revision store.
 - Configuration validation tests, including rejection of permissive TLS private-key permissions.
+- Two-node daemon-runtime integration test covering pinned TLS establishment, control-session negotiation, and orderly shutdown.
 - Initial deployment and configuration documentation with a sample JSON configuration.
 
 Not yet implemented:
