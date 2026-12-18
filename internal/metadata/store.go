@@ -25,10 +25,10 @@ const (
 )
 
 var (
-	ErrStaleRevision   = errors.New("metadata revision is stale")
-	ErrRevisionConflict = errors.New("metadata revision conflicts with accepted content")
-	ErrObjectWithdrawn = errors.New("metadata revision has been withdrawn")
-	ErrStateCorrupt    = errors.New("metadata state file is corrupt")
+	ErrStaleRevision     = errors.New("metadata revision is stale")
+	ErrRevisionConflict  = errors.New("metadata revision conflicts with accepted content")
+	ErrObjectWithdrawn   = errors.New("metadata revision has been withdrawn")
+	ErrStateCorrupt      = errors.New("metadata state file is corrupt")
 	ErrInvalidWithdrawal = errors.New("invalid metadata withdrawal")
 )
 
@@ -41,13 +41,13 @@ type Withdrawal struct {
 }
 
 type Entry struct {
-	DomainID  identity.DomainID `cbor:"domain_id"`
-	ObjectID  string            `cbor:"object_id"`
-	ObjectType string           `cbor:"object_type"`
-	Revision  uint64            `cbor:"revision"`
-	ExpiresAt int64             `cbor:"expires_at"`
-	Withdrawn bool              `cbor:"withdrawn"`
-	Encoded   []byte            `cbor:"encoded,omitempty"`
+	DomainID   identity.DomainID `cbor:"domain_id"`
+	ObjectID   string            `cbor:"object_id"`
+	ObjectType string            `cbor:"object_type"`
+	Revision   uint64            `cbor:"revision"`
+	ExpiresAt  int64             `cbor:"expires_at"`
+	Withdrawn  bool              `cbor:"withdrawn"`
+	Encoded    []byte            `cbor:"encoded,omitempty"`
 }
 
 type diskState struct {
