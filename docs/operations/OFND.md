@@ -4,7 +4,7 @@
 
 The current runtime supports one explicitly configured peer per process. It accepts inbound TCP/TLS connections, optionally maintains one outbound connection, negotiates the OFN control session, exchanges heartbeats, and accepts correctly signed metadata announcements and withdrawals into the local persistent state store.
 
-It does **not** publish local metadata, authorize access to services, exchange routes, forward traffic, modify firewall rules, or provide a multi-peer trust store.
+Local metadata publication is queued in a durable outbox directory and sent when a peer control session is established. The receiver verifies the signed object or withdrawal and persists its revision state. Outbox records are retained and replayed on subsequent sessions; there is no delivery acknowledgement or automatic outbox garbage collection yet. The daemon still does **not** authorize access to services, exchange routes, forward traffic, modify firewall rules, or provide a multi-peer trust store.
 
 ## Build
 
@@ -46,6 +46,7 @@ Start from [the example configuration](../examples/ofnd.json). Configure each si
 - `peer_metadata_public_key_file`: the remote domain's raw 32-byte Ed25519 metadata public key.
 - `tls_certificate_file` / `tls_private_key_file`: this gateway's TLS certificate and private key.
 - `state_file`: persistent accepted metadata revisions and withdrawal tombstones.
+- `outbox_directory`: optional local directory containing signed announcements and withdrawals queued by `ofnctl`; all `.cbor` records are replayed in filename order after session establishment.
 - `listen_address`: optional inbound listener address.
 - `connect_address`: optional outbound peer address.
 
@@ -67,10 +68,10 @@ On SIGINT or SIGTERM, the daemon attempts an orderly control-session close. Outb
 ## Current limitations
 
 - One peer identity and one metadata verification key per process.
-- No local metadata publication or signing API in the daemon.
+- No delivery acknowledgements, outbox garbage collection, or per-peer delivery cursor; records are replayed on every established session.
 - `ofnctl` can provision local identity and TLS material and validate local configuration; it does not yet manage peers.
 - No systemd unit, packaging, automatic certificate rotation, peer enrollment, or key recovery.
-- No cross-process locking for the metadata state file; run one daemon process per state file.
+- No cross-process locking for the metadata state file or outbox; run one daemon process per state/outbox pair.
 - A privileged local actor or restoration of an old state backup can roll back local anti-replay state.
 - A successful peering/control session does not authorize service access or routing.
 - The prototype has not undergone an independent security review.
