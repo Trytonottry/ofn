@@ -1,136 +1,29 @@
 # OFN Roadmap
 
-**Status:** Proposed sequence. Milestones are acceptance-based, not calendar commitments.
+**Status:** Reoriented toward a working community intranet. Milestones are acceptance-based, not calendar commitments.
+
+## Product objective
+
+OFN is intended to let independently operated local networks exchange access to explicitly shared resources over available transports, while retaining local autonomy and continuing local operation during external connectivity loss.
+
+The first useful result is not a complete federation protocol. It is a reproducible two-domain deployment in which a user in one local network can reach an explicitly authorized service in another.
 
 ## Phase 0 — Architecture baseline
 
-**Goal:** agree on purpose, constraints, threat assumptions, and project process.
+**Goal:** define purpose, constraints, threat assumptions, and project process.
 
 Deliverables:
 - vision and design principles;
-- conceptual architecture;
+- conceptual architecture and trust boundaries;
 - initial threat model;
 - governance proposal;
 - explicit non-goals and open decisions.
 
-Exit criteria:
-- internal consistency review completed;
-- unresolved decisions are tracked;
-- no planned capability is represented as implemented.
+Status: drafted. Continue revising when implementation exposes a real gap.
 
-## Phase 1 — Requirements and protocol boundaries
+## Phase 1 — Control-plane foundation
 
-**Goal:** turn the conceptual model into testable requirements.
-
-Deliverables:
-- terminology and domain model;
-- identity and key lifecycle requirements;
-- discovery and peering requirements;
-- route and service announcement requirements;
-- trust and authorization model;
-- failure and partition requirements;
-- protocol versioning approach.
-
-Exit criteria:
-- requirements have identifiers and acceptance criteria;
-- protocol boundaries and trust boundaries are explicit;
-- candidate standards are evaluated rather than selected by habit.
-
-## Phase 2 — Two-domain prototype
-
-**Goal:** demonstrate a minimal federation between independently administered domains.
-
-Proposed scope:
-- two domains, each with multiple nodes;
-- domain-controlled signing keys;
-- signed, expiring domain and service metadata;
-- explicit peering and local policy;
-- one authenticated test service;
-- local operation during inter-domain disconnection;
-- documented setup and recovery.
-
-Exit criteria:
-- repeatable deployment from documentation;
-- negative tests for invalid signatures and unauthorized announcements;
-- stale announcement expiry and withdrawal verified;
-- local services remain available during federation loss.
-
-## Phase 3 — Routing and transport resilience
-
-**Goal:** validate multi-path connectivity and controlled route exchange.
-
-Deliverables:
-- evaluated routing approach;
-- route import/export policy;
-- path failure and recovery tests;
-- IPv4/IPv6 behavior documented;
-- operational telemetry and diagnostics.
-
-Exit criteria:
-- route changes are bounded and observable;
-- invalid or unauthorized routes are rejected;
-- transport loss does not silently bypass policy.
-
-## Phase 4 — Resource discovery and service federation
-
-**Goal:** publish and access selected resources across domains.
-
-Deliverables:
-- versioned service metadata;
-- service authentication and authorization;
-- resource ownership and replication policy;
-- cache and integrity behavior where required.
-
-Exit criteria:
-- service discovery does not grant access by itself;
-- operators can withdraw resources;
-- replication is explicit and policy-controlled.
-
-## Phase 5 — Interoperability and independent implementations
-
-**Goal:** demonstrate that specifications are not tied to one implementation.
-
-Deliverables:
-- protocol conformance tests;
-- test vectors and reference fixtures;
-- independent implementation or external interoperability exercise;
-- compatibility and upgrade guidance.
-
-Exit criteria:
-- independent implementations pass the agreed conformance suite;
-- version negotiation and failure behavior are documented.
-
-## Phase 6 — Operational maturity
-
-**Goal:** make deployments maintainable by communities.
-
-Deliverables:
-- upgrade and rollback procedures;
-- backup and recovery guidance;
-- monitoring and incident response;
-- security review and disclosure process;
-- performance and capacity guidance;
-- governance charter.
-
-Exit criteria:
-- repeatable operations under documented failure scenarios;
-- independent security review completed before production claims.
-
-## Explicitly deferred
-
-The following are out of scope until justified by demonstrated requirements:
-- global public routing;
-- a new IP stack;
-- custom cryptographic primitives;
-- blockchain or token-based governance;
-- mandatory global identity or naming services;
-- universal distributed storage;
-- automatic trust or reputation scoring;
-- large-scale anonymity claims.
-
-## Current status
-
-Phase 0 and the initial Phase 1 specification set have been drafted. Phase 2 implementation is in progress; it is not complete.
+**Goal:** establish authenticated communication and exchange domain-controlled metadata between independent gateways.
 
 Implemented and covered by CI:
 - Domain ID generation and parsing, Ed25519 metadata signing primitives.
@@ -139,29 +32,121 @@ Implemented and covered by CI:
 - TLS 1.3 mutual authentication with operator-provisioned SPKI pins bound to Domain IDs.
 - Session greeting, protocol-version and capability negotiation.
 - Framed control channels with heartbeat and orderly close.
-- Two-domain integration test covering channel establishment, heartbeat exchange, reconnect, and availability of independently hosted local test services.
-- Daemon-level gateway-loss test verifying that independently hosted local TCP services remain reachable after the remote gateway is stopped.
 - Signed metadata object encoding and verification, including domain/key binding, signature integrity, expiry, and configurable clock-skew checks.
 - Persistent metadata revision state with atomic file replacement, idempotent announcements, rollback rejection, and durable withdrawal tombstones.
-- Domain-separated Ed25519 withdrawal signatures and control-plane payload processing for metadata announcements/withdrawals.
+- Initial `ofnd` runtime with strict JSON configuration parsing, inbound listener, outbound peer reconnect, heartbeat, graceful shutdown, and bounded connection handling.
+- Runtime processing of authenticated metadata announcements and withdrawals.
+- `ofnctl` identity/TLS provisioning and metadata publish/withdraw commands.
+- Immutable local outbox, replay after session establishment, and polling for new records during active sessions.
+- Two-domain integration tests for channel establishment, metadata exchange, withdrawal, reconnect, and local-service continuity.
+- Initial deployment and two-domain lab documentation.
 
-Implemented and covered by CI (continued):
-- Initial `ofnd` runtime with strict JSON configuration parsing and local TLS private-key permission checks.
-- Inbound listener and outbound peer dial/reconnect loop for one operator-configured peer.
-- TLS 1.3 mutual authentication, pinned peer identity, session negotiation, heartbeat, graceful shutdown, and bounded connection handling.
-- Runtime processing of authenticated metadata announcements and withdrawals into the persistent revision store.
-- `ofnctl metadata publish` and `metadata withdraw` commands that create signed immutable outbox records.
-- `ofnd` replays the configured outbox after session establishment and polls for new records during active sessions; receiver-side signature, expiry, revision, and withdrawal validation are exercised by a two-node integration test.
-- Configuration validation tests, including rejection of permissive TLS private-key permissions.
-- Two-node daemon-runtime integration test covering pinned TLS establishment, control-session negotiation, and orderly shutdown.
-- Initial deployment and configuration documentation with a sample JSON configuration.
-- Reproducible two-domain deployment runbook covering independent provisioning, authenticated out-of-band public-key/pin exchange, listener/connector configuration, startup, and failure/recovery checks.
-
-Not yet implemented:
-- Peer configuration management, local status, key rotation, revocation, and recovery workflows.
-- Multiple peers per daemon.
-- systemd packaging, upgrade/recovery procedures, and operational observability beyond structured logs.
+Not implemented:
 - Delivery acknowledgements and outbox garbage collection.
-- End-to-end service authentication/authorization and service discovery.
+- Peer configuration management, status, key rotation, revocation, and recovery workflows.
+- Multiple peers per daemon.
+- Production packaging and independent security review.
 
-No phase is complete until all of its exit criteria are demonstrated.
+**Scope freeze:** do not add more control-plane features until the data-plane MVP is demonstrated. In particular, delivery ACKs, multi-peer support, dynamic discovery, and automatic peer management are deferred.
+
+## Phase 2 — Two-domain data-plane MVP
+
+**Goal:** connect two independently administered IPv4 networks and provide real, policy-controlled access to one remote service.
+
+Initial implementation profile:
+- WireGuard provides the L3 encrypted tunnel; OFN does not implement a tunnel or IP stack.
+- Static routes provide reachability between the two site prefixes.
+- Routes and WireGuard peers are configured explicitly by operators. The current `ofnd` must not modify interfaces, routes, firewall rules, or forwarding.
+- The underlying transport may be an existing IP network or a private IP-capable link, including a radio backhaul.
+- Each domain keeps its own LAN, gateway, addressing, firewall, services, and operational control.
+- Firewall policy is default-deny between domains and permits only the explicitly selected test service.
+- Service authentication remains enforced by the service itself; network reachability is not authorization.
+- The first acceptance profile is IPv4 and one active path. IPv6, multi-path failover, dynamic routing, and automatic configuration are deferred.
+- WireGuard keys are separate from OFN Domain IDs and metadata-signing keys. Their binding to federation identity remains an explicit operator-managed configuration until a reviewed design exists.
+
+Exit criteria:
+1. Two separate LAN prefixes communicate through a WireGuard tunnel and explicit static routes.
+2. A client on Domain A successfully reaches one allowed TCP service on Domain B.
+3. Unapproved ports and reverse-initiated access are denied by firewall policy.
+4. A local service in each domain remains available when the inter-domain tunnel or remote gateway is stopped.
+5. The same test succeeds over the selected private IP-capable transport without requiring public Internet connectivity.
+6. Restart and recovery procedures are repeatable and do not silently broaden routes or firewall policy.
+7. Operators can observe tunnel state, route state, packet loss, and service reachability.
+8. The deployment is reproducible from the runbook on ordinary Linux hosts.
+
+The first data-plane milestone is a working manually configured network, not automatic network orchestration by OFN.
+
+## Phase 3 — Controlled service federation
+
+**Goal:** make shared resources discoverable and usable without treating network peering as blanket access.
+
+Deliverables:
+- a minimal, versioned service announcement schema;
+- explicit service ownership and endpoint information;
+- service-level authentication and authorization requirements;
+- policy mapping from a peering agreement to individual resources;
+- withdrawal and expiry behavior for service records.
+
+Exit criteria:
+- users can identify a published service through documented local discovery;
+- service access is independently authenticated and authorized;
+- withdrawing an announcement removes it from discovery without silently changing unrelated network policy.
+
+## Phase 4 — Resilient transport and routing
+
+**Goal:** improve connectivity across heterogeneous and unreliable links after the single-path data-plane MVP works.
+
+Deliverables:
+- evaluation of static routing versus Babel or another established routing protocol;
+- multiple transport paths and failover;
+- IPv6 support;
+- bounded route import/export policy;
+- MTU and path-MTU behavior;
+- operational telemetry and diagnostics.
+
+Exit criteria:
+- path failure and recovery are tested;
+- route changes are bounded, authorized, and observable;
+- invalid or unauthorized routes are rejected;
+- transport loss does not silently bypass policy.
+
+## Phase 5 — Local autonomy and store-and-forward
+
+**Goal:** preserve useful communication and information availability during prolonged partitions.
+
+Potential deliverables, prioritized by demonstrated use cases:
+- local DNS and service catalogs;
+- selected resource replication and caching;
+- asynchronous store-and-forward messaging;
+- gateway redundancy;
+- delayed synchronization after reconnection.
+
+Do not build a universal distributed storage system or message broker without a concrete workload.
+
+## Phase 6 — Interoperability and operational maturity
+
+**Goal:** make deployments maintainable by independent communities and implementations.
+
+Deliverables:
+- protocol conformance tests and test vectors;
+- independent implementation or external interoperability exercise;
+- upgrade, rollback, backup, and recovery procedures;
+- monitoring and incident response;
+- independent security review before production claims;
+- governance charter and compatibility policy.
+
+## Explicitly deferred
+
+- Delivery ACK protocol and automatic outbox cleanup.
+- Multiple peers per daemon and global peer discovery.
+- Automatic WireGuard, route, or firewall configuration by `ofnd`.
+- BGP or another dynamic routing protocol before static-route MVP evidence.
+- Global public routing, a new IP stack, or custom cryptography.
+- Blockchain, tokens, mandatory global identity, or universal distributed storage.
+- Large-scale anonymity or censorship-immunity claims.
+
+## Current status
+
+Phase 0 is drafted. Phase 1 control-plane implementation is functional in CI but remains experimental. Phase 2 data-plane MVP is the next development target and is **not implemented yet**.
+
+No phase is complete until all of its exit criteria are demonstrated. Passing unit tests for the control plane does not count as a working intranet.
