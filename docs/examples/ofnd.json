@@ -1,0 +1,12 @@
+{
+  "domain_id": "1111111111111111111111111111111111111111111111111111111111111111",
+  "listen_address": "0.0.0.0:9443",
+  "connect_address": "",
+  "tls_certificate_file": "/etc/ofn/tls.crt",
+  "tls_private_key_file": "/etc/ofn/tls.key",
+  "peer_domain_id": "2222222222222222222222222222222222222222222222222222222222222222",
+  "peer_tls_spki_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "peer_metadata_public_key_file": "/etc/ofn/peer-metadata.pub",
+  "state_file": "/var/lib/ofn/metadata.cbor",
+  "implementation": "ofnd-prototype"
+}
