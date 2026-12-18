@@ -4,7 +4,7 @@
 
 OFN is intended to support a federation of autonomous network domains. Each domain controls its own infrastructure, identities, resources, admission policies, and operational decisions. Domains may establish selective connectivity without delegating administrative control to a global authority.
 
-> **Project status:** Architecture baseline. OFN is a design project; no production-ready protocol implementation is currently claimed.
+> **Project status:** Experimental two-domain prototype. The repository includes an initial `ofnd` runtime; it is not production-ready and has not undergone an independent security review.
 
 ## Goals
 
@@ -61,7 +61,7 @@ Governance, security, observability, and configuration are cross-cutting concern
 
 ## Development
 
-The initial milestone is documentation and architecture validation. Implementation choices are provisional until requirements, threat analysis, and prototype experiments justify them.
+The initial Go prototype is under active development. See [the implementation profile](docs/decisions/0001-initial-two-domain-prototype-profile.md), [the roadmap](docs/roadmap/ROADMAP.md), and [the `ofnd` operations guide](docs/operations/OFND.md). Build the daemon with `go build ./cmd/ofnd`.
 
 ## License
 
