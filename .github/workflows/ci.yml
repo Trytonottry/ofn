@@ -29,6 +29,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Check lab shell syntax
+        run: bash -n scripts/lab/two-domain-netns.sh
+
       - name: Check formatting
         run: |
           unformatted="$(gofmt -l .)"
