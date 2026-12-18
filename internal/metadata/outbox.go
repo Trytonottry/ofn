@@ -3,6 +3,7 @@ package metadata
 
 import (
 	"crypto/ed25519"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -152,4 +153,13 @@ func validateOutboxRecord(record OutboxRecord) error {
 		return ErrInvalidOutboxRecord
 	}
 	return nil
+}
+
+// OutboxRecordID returns a stable identifier for deduplicating sends within one session.
+func OutboxRecordID(record OutboxRecord) ([sha256.Size]byte, error) {
+	encoded, err := codec.Encode(record)
+	if err != nil {
+		return [sha256.Size]byte{}, fmt.Errorf("encode outbox record identity: %w", err)
+	}
+	return sha256.Sum256(encoded), nil
 }
