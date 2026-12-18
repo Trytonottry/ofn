@@ -21,6 +21,7 @@ const (
 	OutboxAnnouncement = "announcement"
 	OutboxWithdrawal   = "withdrawal"
 	MaxOutboxRecords   = 4096
+	MaxOutboxBytes     = 32 << 20
 )
 
 var ErrInvalidOutboxRecord = errors.New("invalid metadata outbox record")
@@ -141,6 +142,7 @@ func ReadOutbox(directory string) ([]OutboxRecord, error) {
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
 	records := make([]OutboxRecord, 0, len(entries))
+	var totalSize int64
 	for _, entry := range entries {
 		if entry.IsDir() || filepath.Ext(entry.Name()) != ".cbor" {
 			continue
@@ -149,7 +151,8 @@ func ReadOutbox(directory string) ([]OutboxRecord, error) {
 		if err != nil {
 			return nil, fmt.Errorf("stat outbox record %s: %w", entry.Name(), err)
 		}
-		if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > MaxObjectSize+4096 {
+		totalSize += info.Size()
+		if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > MaxObjectSize+4096 || totalSize > MaxOutboxBytes {
 			return nil, fmt.Errorf("%w: invalid file %s", ErrInvalidOutboxRecord, entry.Name())
 		}
 		data, err := os.ReadFile(filepath.Join(directory, entry.Name()))
