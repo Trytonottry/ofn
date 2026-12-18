@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"errors"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -59,6 +60,18 @@ func WriteOutboxRecord(directory, objectID string, revision uint64, record Outbo
 	if err := validateOutboxRecord(record); err != nil {
 		return "", err
 	}
+	switch record.Type {
+	case OutboxAnnouncement:
+		var signed signedObject
+		if err := codec.Decode(record.SignedMetadata, &signed); err != nil ||
+			signed.Object.ObjectID != objectID || signed.Object.Revision != revision {
+			return "", ErrInvalidOutboxRecord
+		}
+	case OutboxWithdrawal:
+		if record.Withdrawal.ObjectID != objectID || record.Withdrawal.Revision != revision {
+			return "", ErrInvalidOutboxRecord
+		}
+	}
 	if err := os.MkdirAll(directory, 0o700); err != nil {
 		return "", fmt.Errorf("create metadata outbox: %w", err)
 	}
@@ -66,7 +79,7 @@ func WriteOutboxRecord(directory, objectID string, revision uint64, record Outbo
 	if record.Type == OutboxWithdrawal {
 		suffix = "02-withdrawal"
 	}
-	name := fmt.Sprintf("%s-%020d-%s.cbor", objectID, revision, suffix)
+	name := fmt.Sprintf("%s-%020d-%s.cbor", hex.EncodeToString([]byte(objectID)), revision, suffix)
 	path := filepath.Join(directory, name)
 	encoded, err := codec.Encode(record)
 	if err != nil {
