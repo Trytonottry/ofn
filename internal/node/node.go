@@ -181,6 +181,8 @@ func (n *Node) runChannel(ctx context.Context, channel *session.Channel) error {
 			case *control.MetadataAnnouncement, *control.MetadataWithdrawal:
 				if err := n.store.ApplyControlPayload(n.config.PeerPin.DomainID, value, n.config.PeerKey, time.Now(), 30*time.Second); err != nil {
 					n.logger.Warn("metadata control payload rejected", "peer_domain_id", n.config.PeerPin.DomainID.String(), "error", err)
+				} else {
+					n.logger.Info("metadata control payload accepted", "peer_domain_id", n.config.PeerPin.DomainID.String(), "type", fmt.Sprintf("%T", value))
 				}
 			case *control.ProtocolError:
 				n.logger.Warn("peer reported protocol error", "code", value.Code, "detail", value.Detail)
