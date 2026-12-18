@@ -115,6 +115,24 @@ func TestWriteOutboxRecordRejectsFilenameIdentityMismatch(t *testing.T) {
 	}
 }
 
+func TestReadOutboxEnforcesTotalSizeLimit(t *testing.T) {
+	directory := t.TempDir()
+	path := filepath.Join(directory, "oversized.cbor")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Truncate(MaxOutboxBytes + 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadOutbox(directory); err == nil {
+		t.Fatal("expected total outbox size limit to be enforced")
+	}
+}
+
 func TestReadOutboxRejectsCorruptRecord(t *testing.T) {
 	directory := t.TempDir()
 	if err := os.WriteFile(filepath.Join(directory, "bad.cbor"), []byte("not cbor"), 0o600); err != nil {
