@@ -58,12 +58,13 @@ Governance, security, observability, and configuration are cross-cutting concern
 - [Roadmap](docs/roadmap/ROADMAP.md)
 - [ofnd operations](docs/operations/OFND.md)
 - [ofnctl provisioning CLI](docs/operations/OFNCTL.md)
+- [two-domain deployment lab](docs/operations/TWO-DOMAIN-LAB.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
 ## Development
 
-The initial Go prototype is under active development. See [the implementation profile](docs/decisions/0001-initial-two-domain-prototype-profile.md), [the roadmap](docs/roadmap/ROADMAP.md), and [the `ofnd` operations guide](docs/operations/OFND.md). Build the daemon with `go build ./cmd/ofnd`.
+The initial Go prototype is under active development. See [the implementation profile](docs/decisions/0001-initial-two-domain-prototype-profile.md), [the roadmap](docs/roadmap/ROADMAP.md), and the [two-domain deployment runbook](docs/operations/TWO-DOMAIN-LAB.md). Build the daemon and provisioning CLI with `go build ./cmd/ofnd` and `go build ./cmd/ofnctl`.
 
 ## License
 
