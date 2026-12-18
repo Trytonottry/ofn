@@ -19,17 +19,17 @@ func testGreeting() Greeting {
 	var domain identity.DomainID
 	domain[0] = 1
 	return Greeting{
-		ProtocolFamily : ProtocolFamily,
-		MinVersion     : 1,
-		MaxVersion     : 1,
-		DomainID       : domain,
-		Capabilities   : []Capability{{ID: "metadata.exchange", Mandatory: true}, {ID: "liveness", Mandatory: false}},
-		Implementation : "ofnd-test",
+		ProtocolFamily: ProtocolFamily,
+		MinVersion:     1,
+		MaxVersion:     1,
+		DomainID:       domain,
+		Capabilities:   []Capability{{ID: "metadata.exchange", Mandatory: true}, {ID: "liveness", Mandatory: false}},
+		Implementation: "ofnd-test",
 	}
 }
 
 func TestMessageRoundTrip(t *testing.T) {
-	tests := []struct {
+	tests: = []struct {
 		name string
 		payload any
 	}{
@@ -64,7 +64,7 @@ func TestMessageRoundTrip(t *testing.T) {
 }
 
 func TestGreetingRoundTripPreservesFields(t *testing.T) {
-	want := testGreeting()
+	want: = testGreeting()
 	encoded, err := EncodeMessage(testEpoch(), 1, want)
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func TestGreetingRoundTripPreservesFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := payload.(*Greeting)
+	got: = payload.(*Greeting)
 	if got.DomainID != want.DomainID || got.ProtocolFamily != want.ProtocolFamily ||
 		got.MinVersion != want.MinVersion || got.MaxVersion != want.MaxVersion ||
 		got.Implementation != want.Implementation || len(got.Capabilities) != len(want.Capabilities) {
@@ -99,7 +99,7 @@ func TestEncodeRejectsInvalidEnvelope(t *testing.T) {
 }
 
 func TestGreetingValidation(t *testing.T) {
-	tests := []struct {
+	tests: = []struct {
 		name string
 		mutate func(*Greeting)
 	}{
@@ -113,7 +113,7 @@ func TestGreetingValidation(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			greeting := testGreeting()
+			greeting: = testGreeting()
 			test.mutate(&greeting)
 			if _, err := EncodeMessage(testEpoch(), 1, greeting); err == nil {
 				t.Fatal("EncodeMessage() unexpectedly succeeded")
@@ -123,7 +123,7 @@ func TestGreetingValidation(t *testing.T) {
 }
 
 func TestPayloadValidation(t *testing.T) {
-	tests := []struct {
+	tests: = []struct {
 		name string
 		payload any
 	}{
@@ -145,8 +145,8 @@ func TestPayloadValidation(t *testing.T) {
 
 func TestDecodeRejectsUnknownMessageType(t *testing.T) {
 	encoded, err := codec.Encode(envelope{
-		Version      : ProtocolVersion, Type: MessageType("remote_exec"),
-		SessionEpoch : testEpoch(), Sequence: 1, Payload: []byte{0xa0},
+		Version:      ProtocolVersion, Type: MessageType("remote_exec"),
+		SessionEpoch: testEpoch(), Sequence: 1, Payload: []byte{0xa0},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -158,8 +158,8 @@ func TestDecodeRejectsUnknownMessageType(t *testing.T) {
 
 func TestDecodeRejectsUnsupportedVersion(t *testing.T) {
 	encoded, err := codec.Encode(envelope{
-		Version      : ProtocolVersion + 1, Type: MessageHeartbeat,
-		SessionEpoch : testEpoch(), Sequence: 1, Payload: []byte{0xa0},
+		Version:      ProtocolVersion + 1, Type: MessageHeartbeat,
+		SessionEpoch: testEpoch(), Sequence: 1, Payload: []byte{0xa0},
 	})
 	if err != nil {
 		t.Fatal(err)
