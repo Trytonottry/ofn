@@ -66,20 +66,18 @@ Exchange only:
 
 The TLS certificate itself is not required in the daemon configuration; the fingerprint is. Independently verify the received values with the other operator. Never exchange `metadata-signing.key` or `tls.key`.
 
-Install the remote metadata public key on each host. For example, on Domain A, install Domain B's public key:
+Install the remote metadata public key on each host by decoding the value received out of band.
 
-```sh
-sudo install -o ofn -g ofn -m 0644 domain-b-metadata-signing.pub /etc/ofn/peer-metadata.pub
-```
-
-On Domain B, install Domain A's public key using the same ownership and mode. Decode the exchanged base64 value into the target file, for example:
+On Domain A, use Domain B's public key:
 
 ```sh
 printf '%s' 'BASE64_DOMAIN_B_PUBLIC_KEY' | base64 -d | sudo tee /etc/ofn/peer-metadata.pub >/dev/null
 sudo chown ofn:ofn /etc/ofn/peer-metadata.pub
 sudo chmod 0644 /etc/ofn/peer-metadata.pub
- test "$(wc -c </etc/ofn/peer-metadata.pub)" -eq 32
+test "$(wc -c </etc/ofn/peer-metadata.pub)" -eq 32
 ```
+
+On Domain B, repeat the same commands with `BASE64_DOMAIN_A_PUBLIC_KEY`.
 
 ## 4. Configure Domain A (listener)
 
