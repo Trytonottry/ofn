@@ -46,7 +46,7 @@ Start from [the example configuration](../examples/ofnd.json). Configure each si
 - `peer_metadata_public_key_file`: the remote domain's raw 32-byte Ed25519 metadata public key.
 - `tls_certificate_file` / `tls_private_key_file`: this gateway's TLS certificate and private key.
 - `state_file`: persistent accepted metadata revisions and withdrawal tombstones.
-- `outbox_directory`: optional local directory containing signed announcements and withdrawals queued by `ofnctl`; all `.cbor` records are replayed in filename order after session establishment and new records are picked up by the two-second poll.
+- `outbox_directory`: optional local directory containing signed announcements and withdrawals queued by `ofnctl`; all `.cbor` records are replayed in filename order after session establishment and new records are picked up by the two-second poll. The outbox reader is bounded to 4,096 records and 32 MiB total.
 - `listen_address`: optional inbound listener address.
 - `connect_address`: optional outbound peer address.
 
