@@ -146,7 +146,6 @@ Implemented and covered by CI:
 
 Not yet implemented:
 - Daemon, CLI, operator configuration, key-file handling, and repeatable deployment.
-- Daemon, CLI, operator configuration, key-file handling, and repeatable deployment.
 - A full partition test that stops the remote gateway while independently probing local services.
 - End-to-end service authentication/authorization and setup/recovery documentation.
 
