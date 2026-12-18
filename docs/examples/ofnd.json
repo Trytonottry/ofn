@@ -8,5 +8,6 @@
   "peer_tls_spki_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "peer_metadata_public_key_file": "/etc/ofn/peer-metadata.pub",
   "state_file": "/var/lib/ofn/metadata.cbor",
+  "outbox_directory": "/var/lib/ofn/outbox",
   "implementation": "ofnd-prototype"
 }
