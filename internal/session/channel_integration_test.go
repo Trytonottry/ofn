@@ -132,8 +132,10 @@ func establishTwoDomainChannels(t *testing.T, channelA, channelB *Channel) {
 	if channelA.session.State() != StateEstablished || channelB.session.State() != StateEstablished {
 		t.Fatal("both domain sessions must be established")
 	}
-	if channelA.session.NegotiatedVersion() != 1 || channelB.session.NegotiatedVersion() != 1 {
-		t.Fatal("both domains must negotiate protocol version 1")
+	versionA, okA := channelA.session.NegotiatedVersion()
+	versionB, okB := channelB.session.NegotiatedVersion()
+	if !okA || !okB || versionA != 1 || versionB != 1 {
+		t.Fatalf("negotiated versions = (%d, %t), (%d, %t); want (1, true) for both", versionA, okA, versionB, okB)
 	}
 }
 
