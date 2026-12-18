@@ -24,8 +24,8 @@ const (
 var ErrInvalidOutboxRecord = errors.New("invalid metadata outbox record")
 
 type OutboxRecord struct {
-	Type           string                     `cbor:"type"`
-	SignedMetadata []byte                     `cbor:"signed_metadata,omitempty"`
+	Type           string                      `cbor:"type"`
+	SignedMetadata []byte                      `cbor:"signed_metadata,omitempty"`
 	Withdrawal     *control.MetadataWithdrawal `cbor:"withdrawal,omitempty"`
 }
 
@@ -45,7 +45,7 @@ func CreateWithdrawalRecord(domainID identity.DomainID, objectID string, revisio
 		return OutboxRecord{}, err
 	}
 	return OutboxRecord{
-		Type: OutboxWithdrawal,
+		Type:       OutboxWithdrawal,
 		Withdrawal: &control.MetadataWithdrawal{ObjectID: objectID, Revision: revision, Signature: signature},
 	}, nil
 }
