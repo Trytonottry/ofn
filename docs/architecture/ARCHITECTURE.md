@@ -8,29 +8,31 @@ OFN consists of independently administered network domains connected through exp
 
 A domain may contain one or more routers, service nodes, user devices, and local infrastructure services. A domain can operate without participating in any federation.
 
-A federation relationship is a policy-controlled agreement to exchange selected information or provide selected services. It does not imply common ownership or unrestricted transit.
+A federation relationship is a policy-controlled agreement to exchange selected reachability information or provide selected services. It does not imply common ownership or unrestricted transit.
 
 ## 2. Logical layers
 
-### 2.1 Transport
+### 2.1 Physical and transport layer
 
-Provides packet or stream connectivity using available media: Ethernet, fiber, Wi-Fi, point-to-point radio, satellite, or existing IP networks.
+Provides packet connectivity using available media: Ethernet, fiber, Wi-Fi, point-to-point radio, satellite, or existing IP networks.
 
-Transport-specific mechanisms are outside the core federation protocol unless an explicit adapter is required.
+OFN should use existing IP-capable transports wherever possible. A transport adapter is justified only when a deployment cannot expose ordinary IP connectivity. Transport-specific mechanisms remain separate from federation identity and policy.
 
 ### 2.2 Network and routing
 
 Provides addressing and reachability within a domain and, where agreed, between domains.
 
 Requirements:
-- support IPv4 and IPv6 environments;
-- distinguish local routes from inter-domain route announcements;
-- authenticate the origin and integrity of control-plane announcements;
-- apply import, export, and transit policies;
+- support IPv4 and IPv6 environments over time;
+- distinguish local routes from inter-domain routes;
+- authenticate the origin and integrity of control-plane announcements before they can influence routing;
+- apply explicit import, export, and transit policies;
 - define expiry, withdrawal, and stale-state behavior;
 - prevent route acceptance from implicitly granting application access.
 
-Candidate technologies such as static routing, Babel, and BGP require evaluation against deployment requirements. No routing protocol is selected by this document.
+**Initial data-plane profile:** use WireGuard for an encrypted L3 tunnel and operator-configured static routes between two non-overlapping IPv4 site prefixes. This is a deployment profile for the first working intranet MVP, not a new OFN transport protocol. WireGuard peer keys are distinct from OFN domain and metadata-signing keys. Their relationship must be provisioned and verified explicitly.
+
+The initial profile deliberately excludes dynamic route exchange, automatic interface/route/firewall changes, IPv6, and multi-path failover. Evaluate Babel or another established routing protocol only after static routing has been exercised in a real two-domain deployment.
 
 ### 2.3 Identity and trust
 
@@ -40,7 +42,7 @@ Identity is pseudonymous by default. A key identifier is not a verified civil id
 
 Trust is scoped and local to the relying domain. There is no mandatory global reputation score or universal trust authority.
 
-### 2.4 Federation
+### 2.4 Federation control plane
 
 Coordinates domain discovery, peering metadata, and exchange of selected route and service announcements.
 
@@ -53,13 +55,13 @@ A domain description should be:
 
 Discovery is not authorization. A discovered domain or service remains untrusted until local verification and policy evaluation succeed.
 
-No single discovery mechanism is mandated. Static configuration, exchanged signed documents, and replicated directories may be evaluated as alternatives.
+The existing `ofnd` TLS control channel is a control-plane connection. It is not the user data path and does not itself provide LAN-to-LAN connectivity. It must not be confused with a WireGuard tunnel or be allowed to modify network configuration implicitly.
 
 ### 2.5 Resource and service layer
 
 Allows domains to publish services and resources with explicit access policies. Examples include software repositories, documentation libraries, file services, messaging, and collaboration tools.
 
-Resource ownership and replication policy remain with the operator. Global replication is not assumed. Content addressing and integrity hashes may be used where useful, but they do not establish publisher authenticity by themselves.
+Resource ownership and replication policy remain with the operator. Global replication is not assumed. Service authentication and authorization remain separate from network reachability.
 
 ### 2.6 Application layer
 
@@ -69,15 +71,15 @@ Applications use ordinary, documented interfaces and may federate independently 
 
 ### Security
 
-Encryption in transit, authentication, authorization, key lifecycle, secure updates, and abuse controls must be designed at each trust boundary. Reuse reviewed protocols and libraries.
+Encryption in transit, authentication, authorization, key lifecycle, secure updates, and abuse controls must be designed at each trust boundary. Reuse reviewed protocols and libraries. A tunnel encrypts traffic but does not make remote users or services trusted.
 
 ### Observability
 
-Operators need health, reachability, route-change, resource, and security-event telemetry. Telemetry should be configurable, minimized, and locally controlled. Logs must not become a default global tracking system.
+Operators need health, tunnel state, reachability, route-change, resource, and security-event telemetry. Telemetry should be configurable, minimized, and locally controlled. Logs must not become a default global tracking system.
 
 ### Configuration and operations
 
-Each domain must be independently deployable, upgradeable, backed up, and recoverable. Configuration should be inspectable and exportable. Failure and recovery procedures must be documented.
+Each domain must be independently deployable, upgradeable, backed up, and recoverable. Configuration should be inspectable and exportable. Failure and recovery procedures must be documented. The initial data-plane MVP uses explicit operator-managed network configuration; automation is a later capability, not a prerequisite.
 
 ### Governance
 
@@ -107,26 +109,26 @@ The architecture must tolerate, where practical:
 
 Local operation should not require continuous access to a global service. Recovery and consistency behavior during partitions must be specified per subsystem.
 
-## 6. Initial prototype boundary
+## 6. Initial working intranet MVP
 
-The first prototype should demonstrate two independently administered domains, each with at least two nodes, using two available transport paths where practical.
+The first user-visible prototype is two independently administered IPv4 domains, each with a local LAN, a gateway, and at least one local service.
 
-It should demonstrate:
-- domain identity and signed domain metadata;
-- explicit peering configuration or verified discovery;
-- policy-controlled exchange of a small set of routes or service endpoints;
-- authenticated access to one test service;
-- local service continuity during inter-domain disconnection;
-- withdrawal and expiry of stale metadata.
+It must demonstrate:
+- a WireGuard L3 tunnel over an available IP-capable transport;
+- non-overlapping site prefixes and explicit static routes;
+- an authenticated user or client reaching one specifically allowed remote TCP service;
+- firewall denial of unrelated inter-domain traffic;
+- local service continuity when the inter-domain tunnel or remote gateway is unavailable;
+- repeatable operator-driven setup and recovery.
 
-The prototype should not attempt global routing, anonymous networking, distributed consensus, a new IP stack, or a universal resource marketplace.
+This milestone is intentionally narrower than a complete federation. It does not require automatic route distribution, dynamic routing, service discovery, multi-path transport, or an OFN-managed tunnel. Its purpose is to prove that the architecture provides useful inter-domain connectivity without sacrificing local autonomy.
 
 ## 7. Decisions still open
 
 - Domain identifier format and key hierarchy.
 - Identity recovery and revocation model.
 - Discovery protocol and trust bootstrap.
-- Route exchange protocol and address allocation model.
+- Route exchange protocol and address allocation model beyond the initial static IPv4 profile.
 - Service announcement schema.
 - Authorization and credential format.
 - Metadata minimization requirements.
