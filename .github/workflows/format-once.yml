@@ -1,0 +1,36 @@
+name: One-time Go formatting
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          git checkout --detach FETCH_HEAD
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Format Go files
+        run: |
+          gofmt -w internal/control/message.go internal/control/message_test.go
+          git diff --check
+          if git diff --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add internal/control/message.go internal/control/message_test.go
+          git commit -m "style: format control message files with gofmt [skip ci]"
+          git push origin HEAD:main
