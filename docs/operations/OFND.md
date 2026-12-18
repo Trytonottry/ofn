@@ -2,7 +2,7 @@
 
 `ofnd` is the first executable OFN gateway runtime. It is an experimental two-domain prototype, not a production-ready federation service.
 
-The current runtime supports one explicitly configured peer per process. It accepts inbound TCP/TLS connections, optionally maintains one outbound connection, negotiates the OFN control session, exchanges heartbeats, and accepts signed metadata announcements and withdrawals into the local persistent state store.
+The current runtime supports one explicitly configured peer per process. It accepts inbound TCP/TLS connections, optionally maintains one outbound connection, negotiates the OFN control session, exchanges heartbeats, and accepts correctly signed metadata announcements and withdrawals into the local persistent state store.
 
 It does **not** publish local metadata, authorize access to services, exchange routes, forward traffic, modify firewall rules, or provide a multi-peer trust store.
 
@@ -19,9 +19,9 @@ go build -trimpath -ldflags="-s -w" -o ofnd ./cmd/ofnd
 Use [`ofnctl`](OFNCTL.md) to generate local identity and TLS material. This avoids manual key-format conversion and keeps private-key permissions consistent:
 
 ```sh
-sudo install -d -m 0700 /etc/ofn/identity /etc/ofn/tls
-sudo ./ofnctl identity init -dir /etc/ofn/identity
-sudo ./ofnctl tls init -dir /etc/ofn/tls -common-name ofn-gateway
+sudo install -d -o ofn -g ofn -m 0700 /etc/ofn/identity /etc/ofn/tls /var/lib/ofn
+sudo -u ofn ./ofnctl identity init -dir /etc/ofn/identity
+sudo -u ofn ./ofnctl tls init -dir /etc/ofn/tls -common-name ofn-gateway
 ```
 
 The generated `domain-id` contains the local Domain ID. `metadata-signing.key` is the raw 64-byte Ed25519 private key; `metadata-signing.pub` is the raw 32-byte public key. Keep the private key protected and share only the public key.
@@ -38,7 +38,7 @@ The 64-character result is the SHA-256 digest of DER SubjectPublicKeyInfo, not t
 
 ## Configure
 
-Start from [the example configuration](../examples/ofnd.json). Configure the same peer identity on both sides, with the local and peer values reversed:
+Start from [the example configuration](../examples/ofnd.json). Configure each side with its own local identity and the other domain's verified peer identity. See the [two-domain deployment runbook](TWO-DOMAIN-LAB.md) for a complete listener/connector example. The local and peer values are reversed on the two gateways:
 
 - `domain_id`: this gateway's Domain ID.
 - `peer_domain_id`: the one explicitly trusted remote Domain ID.
@@ -68,8 +68,8 @@ On SIGINT or SIGTERM, the daemon attempts an orderly control-session close. Outb
 
 - One peer identity and one metadata verification key per process.
 - No local metadata publication or signing API in the daemon.
-- No CLI for key generation or peer management.
-- No systemd unit, packaging, automatic certificate rotation, or key recovery.
+- `ofnctl` can provision local identity and TLS material and validate local configuration; it does not yet manage peers.
+- No systemd unit, packaging, automatic certificate rotation, peer enrollment, or key recovery.
 - No cross-process locking for the metadata state file; run one daemon process per state file.
 - A privileged local actor or restoration of an old state backup can roll back local anti-replay state.
 - A successful peering/control session does not authorize service access or routing.
