@@ -16,45 +16,25 @@ go build -trimpath -ldflags="-s -w" -o ofnd ./cmd/ofnd
 
 ## Provision identities and keys
 
-Each domain needs a stable random Domain ID:
+Use [`ofnctl`](OFNCTL.md) to generate local identity and TLS material. This avoids manual key-format conversion and keeps private-key permissions consistent:
 
 ```sh
-openssl rand -hex 32
+sudo install -d -m 0700 /etc/ofn/identity /etc/ofn/tls
+sudo ./ofnctl identity init -dir /etc/ofn/identity
+sudo ./ofnctl tls init -dir /etc/ofn/tls -common-name ofn-gateway
 ```
 
-Each gateway needs a TLS key pair. The initial runtime uses the same certificate for inbound and outbound TLS, so the leaf certificate must permit both server and client authentication:
+The generated `domain-id` contains the local Domain ID. `metadata-signing.key` is the raw 64-byte Ed25519 private key; `metadata-signing.pub` is the raw 32-byte public key. Keep the private key protected and share only the public key.
+
+The TLS certificate and private key are `tls.crt` and `tls.key`. The certificate supports both server and client authentication. The private key is written with mode `0600`.
+
+Obtain the peer's TLS certificate and metadata public key through an authenticated out-of-band channel. Calculate the TLS SPKI pin with:
 
 ```sh
-umask 077
-openssl req -x509 -newkey ed25519 -nodes -days 365 \
-  -keyout tls.key -out tls.crt \
-  -subj "/CN=ofn-gateway" \
-  -addext "keyUsage=digitalSignature" \
-  -addext "extendedKeyUsage=serverAuth,clientAuth"
-chmod 0600 tls.key
+./ofnctl tls fingerprint -cert peer-tls.crt
 ```
 
-Calculate the peer's TLS SPKI fingerprint from its certificate:
-
-```sh
-openssl x509 -in peer-tls.crt -pubkey -noout \
-  | openssl pkey -pubin -outform DER \
-  | sha256sum
-```
-
-Copy the 64-character hexadecimal digest into `peer_tls_spki_sha256`. This is the SHA-256 digest of DER SubjectPublicKeyInfo, not the certificate fingerprint.
-
-Generate a domain metadata-signing key pair. The daemon currently needs only the **peer's raw 32-byte Ed25519 public key** to verify received metadata:
-
-```sh
-openssl genpkey -algorithm ED25519 -out metadata-signing.key
-openssl pkey -in metadata-signing.key -pubout -outform DER \
-  | tail -c 32 > metadata-signing.pub
-chmod 0600 metadata-signing.key
-chmod 0644 metadata-signing.pub
-```
-
-Keep the metadata private key outside the daemon's runtime configuration. The current `ofnd` process does not sign or publish metadata.
+The 64-character result is the SHA-256 digest of DER SubjectPublicKeyInfo, not the certificate fingerprint. Verify the value independently with the peer operator before configuring it. Never exchange private keys.
 
 ## Configure
 
