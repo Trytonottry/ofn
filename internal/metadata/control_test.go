@@ -52,8 +52,8 @@ func TestControlPlaneMetadataAnnouncementAndWithdrawal(t *testing.T) {
 		t.Fatal(err)
 	}
 	withdrawalFrame, err := control.EncodeMessage(epoch, 2, control.MetadataWithdrawal{
-		ObjectID: "domain-info",
-		Revision: 1,
+		ObjectID:  "domain-info",
+		Revision:  1,
 		Signature: signature,
 	})
 	if err != nil {
