@@ -1,6 +1,6 @@
 # Using `ofnctl`
 
-`ofnctl` provisions the local identity and TLS material used by the initial `ofnd` prototype. It uses Go's standard cryptographic libraries and does not add runtime dependencies.
+`ofnctl` provisions local identity and TLS material and creates signed metadata publication records for the initial `ofnd` prototype. It uses Go's standard cryptographic libraries and does not add runtime dependencies.
 
 ## Build
 
@@ -62,6 +62,37 @@ After writing `/etc/ofn/ofnd.json` from the [configuration example](../examples/
 ```
 
 This checks strict JSON parsing, Domain IDs, peer pin syntax, peer metadata public-key size, TLS key-pair loading, and the local metadata state file. It does not connect to the peer or prove that the configured pin belongs to the claimed peer.
+
+## Sign and queue metadata
+
+Create a payload file containing the opaque application metadata bytes, then queue a signed announcement:
+
+```sh
+./ofnctl metadata publish \\
+  -object-id domain-info \\
+  -type domain \\
+  -revision 1 \\
+  -payload ./domain-info.cbor \\
+  -expires-in 24h \\
+  -outbox /var/lib/ofn/outbox
+```
+
+The command reads the local `domain-id` and raw Ed25519 private key, checks that the key file is regular and mode `0600` or stricter, signs the metadata object, and writes an immutable CBOR record into the outbox. Increment the revision for every changed object. Reusing an existing object/revision/type record is rejected rather than overwritten.
+
+Withdraw a previously published object at its current revision:
+
+```sh
+./ofnctl metadata withdraw \\
+  -object-id domain-info \\
+  -revision 1 \\
+  -outbox /var/lib/ofn/outbox
+```
+
+Set `outbox_directory` in `ofnd.json` to the same directory. `ofnd` sends all validated `.cbor` records after each peer session is established. Announcement records sort before withdrawal records for the same object and revision. The receiver validates the authenticated peer Domain ID, pinned metadata signing key, signature, expiry, and revision before persisting the result.
+
+Outbox records are intentionally retained and replayed after reconnect. This provides retry by replay and relies on receiver-side idempotency, but it is **not** a delivery acknowledgement protocol. There is currently no per-peer cursor, success receipt, or garbage collection. Keep the outbox bounded and back it up with the local domain's operational data.
+
+The payload is opaque to OFN at this stage. OFN verifies its signed envelope but does not define or interpret domain/service payload schemas yet.
 
 ## Security and operational boundaries
 
