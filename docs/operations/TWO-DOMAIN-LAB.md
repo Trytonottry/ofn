@@ -54,14 +54,14 @@ Use an authenticated channel independent of the OFN connection. For each host, c
 
 ```sh
 cat /etc/ofn/identity/domain-id
-cat /etc/ofn/identity/metadata-signing.pub
+base64 -w0 /etc/ofn/identity/metadata-signing.pub; echo
 ./ofnctl tls fingerprint -cert /etc/ofn/tls/tls.crt
 ```
 
 Exchange only:
 
 1. Domain ID.
-2. Raw 32-byte `metadata-signing.pub` file.
+2. Raw 32-byte `metadata-signing.pub` file, transferred as base64 text and decoded back to exactly 32 bytes.
 3. TLS SPKI SHA-256 fingerprint (64 hexadecimal characters).
 
 The TLS certificate itself is not required in the daemon configuration; the fingerprint is. Independently verify the received values with the other operator. Never exchange `metadata-signing.key` or `tls.key`.
@@ -72,7 +72,14 @@ Install the remote metadata public key on each host. For example, on Domain A, i
 sudo install -o ofn -g ofn -m 0644 domain-b-metadata-signing.pub /etc/ofn/peer-metadata.pub
 ```
 
-On Domain B, install Domain A's public key using the same ownership and mode.
+On Domain B, install Domain A's public key using the same ownership and mode. Decode the exchanged base64 value into the target file, for example:
+
+```sh
+printf '%s' 'BASE64_DOMAIN_B_PUBLIC_KEY' | base64 -d | sudo tee /etc/ofn/peer-metadata.pub >/dev/null
+sudo chown ofn:ofn /etc/ofn/peer-metadata.pub
+sudo chmod 0644 /etc/ofn/peer-metadata.pub
+ test "$(wc -c </etc/ofn/peer-metadata.pub)" -eq 32
+```
 
 ## 4. Configure Domain A (listener)
 
