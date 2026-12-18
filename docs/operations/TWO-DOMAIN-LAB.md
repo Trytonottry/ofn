@@ -119,6 +119,7 @@ Create `/etc/ofn/ofnd.json` on Domain B. Replace the peer values with the verifi
   "peer_tls_spki_sha256": "DOMAIN_A_TLS_SPKI_SHA256",
   "peer_metadata_public_key_file": "/etc/ofn/peer-metadata.pub",
   "state_file": "/var/lib/ofn/metadata.cbor",
+  "outbox_directory": "/var/lib/ofn/outbox",
   "implementation": "ofnd-lab"
 }
 ```
