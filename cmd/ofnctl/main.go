@@ -34,7 +34,7 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: ofnctl <identity|tls|config> <command> [options]")
+		return errors.New("usage: ofnctl <identity|tls|config|metadata> <command> [options]")
 	}
 	switch args[0] {
 	case "identity":
@@ -46,7 +46,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 	case "metadata":
 		return runMetadata(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
-		fmt.Fprintln(stdout, "Usage: ofnctl <identity|tls|config> <command> [options]")
+		fmt.Fprintln(stdout, "Usage: ofnctl <identity|tls|config|metadata> <command> [options]")
 		fmt.Fprintln(stdout, "  identity init       generate a Domain ID and Ed25519 metadata key pair")
 		fmt.Fprintln(stdout, "  tls init            generate a dual-purpose TLS certificate and private key")
 		fmt.Fprintln(stdout, "  tls fingerprint     print a certificate's SHA-256 SPKI fingerprint")
