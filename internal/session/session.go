@@ -27,14 +27,14 @@ const (
 )
 
 var (
-	ErrInvalidConfig          = errors.New("invalid session configuration")
-	ErrInvalidState           = errors.New("operation is not valid in the current session state")
-	ErrUnexpectedMessage      = errors.New("unexpected control message")
-	ErrSessionEpochMismatch   = errors.New("control message session epoch mismatch")
-	ErrUnexpectedSequence     = errors.New("control message sequence is not the next expected value")
-	ErrNoProtocolVersion      = errors.New("no mutually supported protocol version")
-	ErrMandatoryCapability    = errors.New("required capability is not supported by the peer")
-	ErrSequenceExhausted      = errors.New("outbound sequence number exhausted")
+	ErrInvalidConfig        = errors.New("invalid session configuration")
+	ErrInvalidState         = errors.New("operation is not valid in the current session state")
+	ErrUnexpectedMessage    = errors.New("unexpected control message")
+	ErrSessionEpochMismatch = errors.New("control message session epoch mismatch")
+	ErrUnexpectedSequence   = errors.New("control message sequence is not the next expected value")
+	ErrNoProtocolVersion    = errors.New("no mutually supported protocol version")
+	ErrMandatoryCapability  = errors.New("required capability is not supported by the peer")
+	ErrSequenceExhausted    = errors.New("outbound sequence number exhausted")
 )
 
 type Config struct {
@@ -88,19 +88,19 @@ func New(config Config) (*Session, error) {
 
 	greeting := control.Greeting{
 		ProtocolFamily: control.ProtocolFamily,
-		MinVersion: config.MinVersion,
-		MaxVersion: config.MaxVersion,
-		DomainID: config.LocalDomainID,
-		Capabilities: append([]control.Capability(nil), config.Capabilities...),
+		MinVersion:     config.MinVersion,
+		MaxVersion:     config.MaxVersion,
+		DomainID:       config.LocalDomainID,
+		Capabilities:   append([]control.Capability(nil), config.Capabilities...),
 		Implementation: config.Implementation,
 	}
 
 	session := &Session{
-		role: config.Role,
-		state: StateAwaitingGreeting,
+		role:          config.Role,
+		state:         StateAwaitingGreeting,
 		localGreeting: greeting,
-		expectedPeer: config.ExpectedPeer,
-		tlsState: config.TLSState,
+		expectedPeer:  config.ExpectedPeer,
+		tlsState:      config.TLSState,
 	}
 	if config.Role == RoleInitiator {
 		epoch, err := control.NewSessionEpoch()
@@ -112,7 +112,11 @@ func New(config Config) (*Session, error) {
 	// Validate the local greeting against the same schema used on the wire.
 	validationEpoch := session.epoch
 	if validationEpoch.IsZero() {
-		validationEpoch, _ = control.NewSessionEpoch()
+		var err error
+		validationEpoch, err = control.NewSessionEpoch()
+		if err != nil {
+			return nil, fmt.Errorf("create validation epoch: %w", err)
+		}
 	}
 	if _, err := control.EncodeMessage(validationEpoch, 1, greeting); err != nil {
 		return nil, fmt.Errorf("%w: local greeting: %v", ErrInvalidConfig, err)
