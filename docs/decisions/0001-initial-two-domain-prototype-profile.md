@@ -73,7 +73,11 @@ Use a four-byte unsigned big-endian length prefix before each CBOR message. The 
 - unsupported protocol versions;
 - unknown mandatory message types.
 
-Use a maintained Go CBOR implementation that supports deterministic encoding and strict decoding. The selected library and exact version MUST be pinned in `go.mod` and covered by test vectors before the first interoperability claim.
+Use a maintained Go CBOR implementation that supports deterministic encoding and strict decoding. The prototype selects `github.com/fxamacker/cbor/v2` v2.10.0 and RFC 8949 Core Deterministic Encoding. The exact version is pinned in `go.mod`.
+
+The decoder MUST reject duplicate map keys, indefinite-length items, tags, unknown struct fields, excessive nesting or collection sizes, trailing data, and non-deterministic encodings. It MUST enforce the same 1 MiB maximum encoded size as the initial frame limit. Decoding MUST NOT partially modify the caller's destination when validation fails.
+
+Fixed encoding vectors and negative tests MUST cover these rules before the first interoperability claim.
 
 Signatures MUST cover the deterministic encoded metadata payload and an explicit domain-separation context identifying the OFN object type and protocol family. Implementations MUST NOT sign arbitrary map encodings or re-serialized untrusted input.
 
