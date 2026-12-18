@@ -7,8 +7,11 @@ set -Eeuo pipefail
 
 NAMESPACES=(ofn-gw-a ofn-gw-b ofn-client-a ofn-service-b)
 TMP_DIR=""
+PIDS=()
 cleanup() {
   set +e
+  for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null; done
+  for pid in "${PIDS[@]}"; do wait "$pid" 2>/dev/null; done
   for ns in "${NAMESPACES[@]}"; do
     ip netns del "$ns" 2>/dev/null
   done
@@ -116,10 +119,10 @@ NFT
 
 # One local HTTP service on each gateway and one remote service. The second
 # remote port is a negative-test target and must remain unreachable from A.
-ip netns exec ofn-gw-a python3 -m http.server 8081 --bind 10.240.1.1 >"$TMP_DIR/local-a.log" 2>&1 &
-ip netns exec ofn-gw-b python3 -m http.server 8081 --bind 10.240.2.1 >"$TMP_DIR/local-b.log" 2>&1 &
-ip netns exec ofn-service-b python3 -m http.server 8443 --bind 0.0.0.0 >"$TMP_DIR/service-b-8443.log" 2>&1 &
-ip netns exec ofn-service-b python3 -m http.server 8444 --bind 0.0.0.0 >"$TMP_DIR/service-b-8444.log" 2>&1 &
+ip netns exec ofn-gw-a python3 -m http.server 8081 --bind 10.240.1.1 >"$TMP_DIR/local-a.log" 2>&1 & PIDS+=("$!")
+ip netns exec ofn-gw-b python3 -m http.server 8081 --bind 10.240.2.1 >"$TMP_DIR/local-b.log" 2>&1 & PIDS+=("$!")
+ip netns exec ofn-service-b python3 -m http.server 8443 --bind 0.0.0.0 >"$TMP_DIR/service-b-8443.log" 2>&1 & PIDS+=("$!")
+ip netns exec ofn-service-b python3 -m http.server 8444 --bind 0.0.0.0 >"$TMP_DIR/service-b-8444.log" 2>&1 & PIDS+=("$!")
 sleep 1
 
 check_http() {
