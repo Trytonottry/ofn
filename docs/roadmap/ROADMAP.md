@@ -141,9 +141,11 @@ Implemented and covered by CI:
 - Framed control channels with heartbeat and orderly close.
 - Two-domain integration test covering channel establishment, heartbeat exchange, reconnect, and availability of independently hosted local test services.
 - Signed metadata object encoding and verification, including domain/key binding, signature integrity, expiry, and configurable clock-skew checks.
+- Persistent metadata revision state with atomic file replacement, idempotent announcements, rollback rejection, and durable withdrawal tombstones.
+- Domain-separated Ed25519 withdrawal signatures and control-plane payload processing for metadata announcements/withdrawals.
 
 Not yet implemented:
-- Persistent anti-rollback state, revision acceptance, and authenticated withdrawal processing.
+- Daemon, CLI, operator configuration, key-file handling, and repeatable deployment.
 - Daemon, CLI, operator configuration, key-file handling, and repeatable deployment.
 - A full partition test that stops the remote gateway while independently probing local services.
 - End-to-end service authentication/authorization and setup/recovery documentation.
