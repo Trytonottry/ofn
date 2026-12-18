@@ -140,6 +140,7 @@ Implemented and covered by CI:
 - Session greeting, protocol-version and capability negotiation.
 - Framed control channels with heartbeat and orderly close.
 - Two-domain integration test covering channel establishment, heartbeat exchange, reconnect, and availability of independently hosted local test services.
+- Daemon-level gateway-loss test verifying that independently hosted local TCP services remain reachable after the remote gateway is stopped.
 - Signed metadata object encoding and verification, including domain/key binding, signature integrity, expiry, and configurable clock-skew checks.
 - Persistent metadata revision state with atomic file replacement, idempotent announcements, rollback rejection, and durable withdrawal tombstones.
 - Domain-separated Ed25519 withdrawal signatures and control-plane payload processing for metadata announcements/withdrawals.
@@ -152,12 +153,11 @@ Implemented and covered by CI (continued):
 - Configuration validation tests, including rejection of permissive TLS private-key permissions.
 - Two-node daemon-runtime integration test covering pinned TLS establishment, control-session negotiation, and orderly shutdown.
 - Initial deployment and configuration documentation with a sample JSON configuration.
+- Reproducible two-domain deployment runbook covering independent provisioning, authenticated out-of-band public-key/pin exchange, listener/connector configuration, startup, and failure/recovery checks.
 
 Not yet implemented:
-- `ofnctl` identity provisioning: random Domain ID and Ed25519 metadata key pair generation, TLS certificate/key generation, SPKI fingerprint calculation, and daemon configuration/state validation.
 - Peer configuration management, local status, key rotation, revocation, and recovery workflows.
 - Multiple peers per daemon and local metadata publication/signing.
-- A full daemon-level partition test that stops the remote gateway while independently probing local services.
 - systemd packaging, upgrade/recovery procedures, and operational observability beyond structured logs.
 - End-to-end service authentication/authorization and service discovery.
 
