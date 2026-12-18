@@ -31,6 +31,7 @@ type Config struct {
 	PeerTLSSPKISHA256     string `json:"peer_tls_spki_sha256"`
 	PeerMetadataPublicKey string `json:"peer_metadata_public_key_file"`
 	StateFile             string `json:"state_file"`
+	OutboxDirectory       string `json:"outbox_directory,omitempty`
 	Implementation        string `json:"implementation,omitempty"`
 }
 
