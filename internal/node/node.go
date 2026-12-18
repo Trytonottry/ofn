@@ -190,25 +190,42 @@ func (n *Node) runChannel(ctx context.Context, channel *session.Channel) error {
 		}
 	}()
 
-	records, err := metadata.ReadOutbox(n.config.OutboxDirectory)
-	if err != nil {
-		return fmt.Errorf("read metadata outbox: %w", err)
-	}
-	for _, record := range records {
-		var payload any
-		switch record.Type {
-		case metadata.OutboxAnnouncement:
-			payload = control.MetadataAnnouncement{SignedMetadata: record.SignedMetadata}
-		case metadata.OutboxWithdrawal:
-			payload = *record.Withdrawal
-		default:
-			return fmt.Errorf("unsupported metadata outbox record type %q", record.Type)
+	sentRecords := make(map[[32]byte]struct{})
+	publishOutbox := func() error {
+		records, err := metadata.ReadOutbox(n.config.OutboxDirectory)
+		if err != nil {
+			return fmt.Errorf("read metadata outbox: %w", err)
 		}
-		if err := channel.Send(payload); err != nil {
-			return fmt.Errorf("publish metadata outbox record: %w", err)
+		for _, record := range records {
+			recordID, err := metadata.OutboxRecordID(record)
+			if err != nil {
+				return err
+			}
+			if _, sent := sentRecords[recordID]; sent {
+				continue
+			}
+			var payload any
+			switch record.Type {
+			case metadata.OutboxAnnouncement:
+				payload = control.MetadataAnnouncement{SignedMetadata: record.SignedMetadata}
+			case metadata.OutboxWithdrawal:
+				payload = *record.Withdrawal
+			default:
+				return fmt.Errorf("unsupported metadata outbox record type %q", record.Type)
+			}
+			if err := channel.Send(payload); err != nil {
+				return fmt.Errorf("publish metadata outbox record: %w", err)
+			}
+			sentRecords[recordID] = struct{}{}
+			n.logger.Info("metadata outbox record sent", "peer_domain_id", n.config.PeerPin.DomainID.String(), "type", record.Type)
 		}
-		n.logger.Info("metadata outbox record sent", "peer_domain_id", n.config.PeerPin.DomainID.String(), "type", record.Type)
+		return nil
 	}
+	if err := publishOutbox(); err != nil {
+		return err
+	}
+	outboxTicker := time.NewTicker(2 * time.Second)
+	defer outboxTicker.Stop()
 
 	ticker := time.NewTicker(heartbeatPeriod)
 	defer ticker.Stop()
@@ -219,6 +236,10 @@ func (n *Node) runChannel(ctx context.Context, channel *session.Channel) error {
 			return nil
 		case err := <-readResult:
 			return err
+		case <-outboxTicker.C:
+			if err := publishOutbox(); err != nil {
+				return err
+			}
 		case <-ticker.C:
 			if err := channel.Send(control.Heartbeat{}); err != nil {
 				return fmt.Errorf("send heartbeat: %w", err)
