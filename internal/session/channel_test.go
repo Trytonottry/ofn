@@ -108,7 +108,34 @@ func TestChannelEstablishExchangeAndClose(t *testing.T) {
 
 func tlsPair(t *testing.T, clientCert, serverCert tls.Certificate) (*tls.Conn, *tls.Conn) {
 	t.Helper()
-	clientNet, serverNet := net.Pipe()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+
+	serverConn := make(chan net.Conn, 1)
+	acceptErr := make(chan error, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			acceptErr <- err
+			return
+		}
+		serverConn <- conn
+	}()
+
+	clientNet, err := net.Dial("tcp", listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var serverNet net.Conn
+	select {
+	case serverNet = <-serverConn:
+	case err := <-acceptErr:
+		t.Fatal(err)
+	}
+
 	client := tls.Client(clientNet, &tls.Config{
 		Certificates: []tls.Certificate{clientCert}, InsecureSkipVerify: true,
 		MinVersion: tls.VersionTLS13,
