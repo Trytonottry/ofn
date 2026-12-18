@@ -190,6 +190,26 @@ func (n *Node) runChannel(ctx context.Context, channel *session.Channel) error {
 		}
 	}()
 
+	records, err := metadata.ReadOutbox(n.config.OutboxDirectory)
+	if err != nil {
+		return fmt.Errorf("read metadata outbox: %w", err)
+	}
+	for _, record := range records {
+		var payload any
+		switch record.Type {
+		case metadata.OutboxAnnouncement:
+			payload = control.MetadataAnnouncement{SignedMetadata: record.SignedMetadata}
+		case metadata.OutboxWithdrawal:
+			payload = *record.Withdrawal
+		default:
+			return fmt.Errorf("unsupported metadata outbox record type %q", record.Type)
+		}
+		if err := channel.Send(payload); err != nil {
+			return fmt.Errorf("publish metadata outbox record: %w", err)
+		}
+		n.logger.Info("metadata outbox record sent", "peer_domain_id", n.config.PeerPin.DomainID.String(), "type", record.Type)
+	}
+
 	ticker := time.NewTicker(heartbeatPeriod)
 	defer ticker.Stop()
 	for {
