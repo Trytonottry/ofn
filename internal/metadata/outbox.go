@@ -4,8 +4,8 @@ package metadata
 import (
 	"crypto/ed25519"
 	"crypto/sha256"
-	"errors"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
