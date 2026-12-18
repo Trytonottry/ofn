@@ -21,7 +21,7 @@ fail() {
 trap cleanup EXIT
 
 [[ $EUID -eq 0 ]] || fail "run as root"
-for cmd in ip wg nft python3 curl; do
+for cmd in ip wg nft python3 curl ping; do
   command -v "$cmd" >/dev/null 2>&1 || fail "missing required command: $cmd"
 done
 for ns in "${NAMESPACES[@]}"; do
@@ -137,6 +137,7 @@ check_http ofn-client-a http://127.0.0.1:8080/
 check_http ofn-service-b http://127.0.0.1:8443/
 
 echo "[2/6] wait for WireGuard handshake"
+ip netns exec ofn-gw-a ping -c 1 -W 1 10.255.0.2 >/dev/null 2>&1 || true
 handshake=""
 for _ in $(seq 1 20); do
   handshake="$(ip netns exec ofn-gw-a wg show wg0 latest-handshakes | awk '{print $2}')"
