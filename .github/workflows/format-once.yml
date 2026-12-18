@@ -21,16 +21,13 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Format Go files
+      - name: Repair assignment-token corruption and format
         run: |
+          sed -i 's/: =/:=/g' internal/control/message.go internal/control/message_test.go
           gofmt -w internal/control/message.go internal/control/message_test.go
           git diff --check
-          if git diff --quiet; then
-            echo "No formatting changes."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add internal/control/message.go internal/control/message_test.go
-          git commit -m "style: format control message files with gofmt [skip ci]"
+          git commit -m "fix: repair control message syntax and apply gofmt [skip ci]"
           git push origin HEAD:main
