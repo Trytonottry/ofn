@@ -150,6 +150,8 @@ Implemented and covered by CI (continued):
 - Inbound listener and outbound peer dial/reconnect loop for one operator-configured peer.
 - TLS 1.3 mutual authentication, pinned peer identity, session negotiation, heartbeat, graceful shutdown, and bounded connection handling.
 - Runtime processing of authenticated metadata announcements and withdrawals into the persistent revision store.
+- `ofnctl metadata publish` and `metadata withdraw` commands that create signed immutable outbox records.
+- `ofnd` replays the configured outbox after session establishment; receiver-side signature, expiry, revision, and withdrawal validation are exercised by a two-node integration test.
 - Configuration validation tests, including rejection of permissive TLS private-key permissions.
 - Two-node daemon-runtime integration test covering pinned TLS establishment, control-session negotiation, and orderly shutdown.
 - Initial deployment and configuration documentation with a sample JSON configuration.
@@ -157,8 +159,9 @@ Implemented and covered by CI (continued):
 
 Not yet implemented:
 - Peer configuration management, local status, key rotation, revocation, and recovery workflows.
-- Multiple peers per daemon and local metadata publication/signing.
+- Multiple peers per daemon.
 - systemd packaging, upgrade/recovery procedures, and operational observability beyond structured logs.
+- Delivery acknowledgements and outbox garbage collection.
 - End-to-end service authentication/authorization and service discovery.
 
 No phase is complete until all of its exit criteria are demonstrated.
