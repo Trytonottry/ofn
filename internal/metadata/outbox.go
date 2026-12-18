@@ -1,0 +1,155 @@
+// Package metadata defines signed metadata and durable local publication records.
+package metadata
+
+import (
+	"crypto/ed25519"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/Trytonottry/ofn/internal/codec"
+	"github.com/Trytonottry/ofn/internal/control"
+	"github.com/Trytonottry/ofn/internal/identity"
+)
+
+const (
+	OutboxAnnouncement = "announcement"
+	OutboxWithdrawal   = "withdrawal"
+	MaxOutboxRecords   = 4096
+)
+
+var ErrInvalidOutboxRecord = errors.New("invalid metadata outbox record")
+
+type OutboxRecord struct {
+	Type           string                     `cbor:"type"`
+	SignedMetadata []byte                     `cbor:"signed_metadata,omitempty"`
+	Withdrawal     *control.MetadataWithdrawal `cbor:"withdrawal,omitempty"`
+}
+
+// CreateAnnouncementRecord signs an object and wraps it for durable publication.
+func CreateAnnouncementRecord(object Object, privateKey ed25519.PrivateKey) (OutboxRecord, error) {
+	encoded, err := Sign(object, privateKey)
+	if err != nil {
+		return OutboxRecord{}, err
+	}
+	return OutboxRecord{Type: OutboxAnnouncement, SignedMetadata: encoded}, nil
+}
+
+// CreateWithdrawalRecord signs a withdrawal and wraps it for durable publication.
+func CreateWithdrawalRecord(domainID identity.DomainID, objectID string, revision uint64, privateKey ed25519.PrivateKey) (OutboxRecord, error) {
+	signature, err := SignWithdrawal(domainID, objectID, revision, privateKey)
+	if err != nil {
+		return OutboxRecord{}, err
+	}
+	return OutboxRecord{
+		Type: OutboxWithdrawal,
+		Withdrawal: &control.MetadataWithdrawal{ObjectID: objectID, Revision: revision, Signature: signature},
+	}, nil
+}
+
+// WriteOutboxRecord writes one immutable record without replacing an existing revision.
+func WriteOutboxRecord(directory, objectID string, revision uint64, record OutboxRecord) (string, error) {
+	if !validIdentifier(objectID, MaxIdentifierSize) || revision == 0 {
+		return "", ErrInvalidOutboxRecord
+	}
+	if err := validateOutboxRecord(record); err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(directory, 0o700); err != nil {
+		return "", fmt.Errorf("create metadata outbox: %w", err)
+	}
+	suffix := "01-announcement"
+	if record.Type == OutboxWithdrawal {
+		suffix = "02-withdrawal"
+	}
+	name := fmt.Sprintf("%s-%020d-%s.cbor", objectID, revision, suffix)
+	path := filepath.Join(directory, name)
+	encoded, err := codec.Encode(record)
+	if err != nil {
+		return "", fmt.Errorf("encode outbox record: %w", err)
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", fmt.Errorf("create outbox record: %w", err)
+	}
+	if _, err := file.Write(encoded); err != nil {
+		_ = file.Close()
+		_ = os.Remove(path)
+		return "", err
+	}
+	if err := file.Sync(); err != nil {
+		_ = file.Close()
+		_ = os.Remove(path)
+		return "", err
+	}
+	if err := file.Close(); err != nil {
+		_ = os.Remove(path)
+		return "", err
+	}
+	return path, nil
+}
+
+// ReadOutbox returns validated records in deterministic filename order.
+func ReadOutbox(directory string) ([]OutboxRecord, error) {
+	if strings.TrimSpace(directory) == "" {
+		return nil, nil
+	}
+	entries, err := os.ReadDir(directory)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read metadata outbox: %w", err)
+	}
+	if len(entries) > MaxOutboxRecords {
+		return nil, fmt.Errorf("%w: too many records", ErrInvalidOutboxRecord)
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	records := make([]OutboxRecord, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".cbor" {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return nil, fmt.Errorf("stat outbox record %s: %w", entry.Name(), err)
+		}
+		if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > MaxObjectSize+4096 {
+			return nil, fmt.Errorf("%w: invalid file %s", ErrInvalidOutboxRecord, entry.Name())
+		}
+		data, err := os.ReadFile(filepath.Join(directory, entry.Name()))
+		if err != nil {
+			return nil, fmt.Errorf("read outbox record %s: %w", entry.Name(), err)
+		}
+		var record OutboxRecord
+		if err := codec.Decode(data, &record); err != nil {
+			return nil, fmt.Errorf("%w: decode %s: %v", ErrInvalidOutboxRecord, entry.Name(), err)
+		}
+		if err := validateOutboxRecord(record); err != nil {
+			return nil, fmt.Errorf("%w: %s: %v", ErrInvalidOutboxRecord, entry.Name(), err)
+		}
+		records = append(records, record)
+	}
+	return records, nil
+}
+
+func validateOutboxRecord(record OutboxRecord) error {
+	switch record.Type {
+	case OutboxAnnouncement:
+		if len(record.SignedMetadata) == 0 || len(record.SignedMetadata) > MaxObjectSize || record.Withdrawal != nil {
+			return ErrInvalidOutboxRecord
+		}
+	case OutboxWithdrawal:
+		if len(record.SignedMetadata) != 0 || record.Withdrawal == nil ||
+			!validIdentifier(record.Withdrawal.ObjectID, MaxIdentifierSize) ||
+			record.Withdrawal.Revision == 0 || len(record.Withdrawal.Signature) != ed25519.SignatureSize {
+			return ErrInvalidOutboxRecord
+		}
+	default:
+		return ErrInvalidOutboxRecord
+	}
+	return nil
+}
