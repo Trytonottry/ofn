@@ -30,8 +30,8 @@ func testGreeting() Greeting {
 
 func TestMessageRoundTrip(t *testing.T) {
 	tests := []struct {
-		name	string
-		payload	any
+		name    string
+		payload any
 	}{
 		{name: "greeting", payload: testGreeting()},
 		{name: "metadata announcement", payload: MetadataAnnouncement{SignedMetadata: []byte{0xa0}}},
@@ -100,8 +100,8 @@ func TestEncodeRejectsInvalidEnvelope(t *testing.T) {
 
 func TestGreetingValidation(t *testing.T) {
 	tests := []struct {
-		name	string
-		mutate	func(*Greeting)
+		name   string
+		mutate func(*Greeting)
 	}{
 		{name: "wrong protocol family", mutate: func(g *Greeting) { g.ProtocolFamily = "other" }},
 		{name: "zero minimum version", mutate: func(g *Greeting) { g.MinVersion = 0 }},
@@ -124,8 +124,8 @@ func TestGreetingValidation(t *testing.T) {
 
 func TestPayloadValidation(t *testing.T) {
 	tests := []struct {
-		name	string
-		payload	any
+		name    string
+		payload any
 	}{
 		{name: "empty metadata", payload: MetadataAnnouncement{}},
 		{name: "withdrawal without revision", payload: MetadataWithdrawal{ObjectID: "profile", Signature: bytes.Repeat([]byte{1}, 64)}},
