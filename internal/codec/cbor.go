@@ -27,7 +27,9 @@ var (
 func init() {
 	var err error
 
-	encoder, err = cbor.CoreDetEncOptions().EncMode()
+	encOptions := cbor.CoreDetEncOptions()
+	encOptions.TagsMd = cbor.TagsForbidden
+	encoder, err = encOptions.EncMode()
 	if err != nil {
 		panic(fmt.Errorf("initialize deterministic CBOR encoder: %w", err))
 	}
