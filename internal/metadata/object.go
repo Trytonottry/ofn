@@ -12,19 +12,19 @@ import (
 )
 
 const (
-	SchemaVersion = "ofn.metadata.v1"
-	MaxObjectSize = 768 << 10
-	MaxPayloadSize = 700 << 10
+	SchemaVersion     = "ofn.metadata.v1"
+	MaxObjectSize     = 768 << 10
+	MaxPayloadSize    = 700 << 10
 	MaxIdentifierSize = 128
 )
 
 var (
-	ErrInvalidObject = errors.New("invalid metadata object")
+	ErrInvalidObject    = errors.New("invalid metadata object")
 	ErrInvalidSignature = errors.New("invalid metadata signature")
-	ErrUntrustedDomain = errors.New("metadata Domain ID does not match trusted domain")
-	ErrUntrustedKey = errors.New("metadata signing key is not trusted")
-	ErrExpired = errors.New("metadata object has expired")
-	ErrIssuedInFuture = errors.New("metadata object issue time is in the future")
+	ErrUntrustedDomain  = errors.New("metadata Domain ID does not match trusted domain")
+	ErrUntrustedKey     = errors.New("metadata signing key is not trusted")
+	ErrExpired          = errors.New("metadata object has expired")
+	ErrIssuedInFuture   = errors.New("metadata object issue time is in the future")
 )
 
 type Object struct {
