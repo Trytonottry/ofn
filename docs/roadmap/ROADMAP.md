@@ -130,4 +130,22 @@ The following are out of scope until justified by demonstrated requirements:
 
 ## Current status
 
-Only Phase 0 documentation is being established. No implementation milestone should be marked complete until its acceptance criteria are demonstrated and recorded.
+Phase 0 and the initial Phase 1 specification set have been drafted. Phase 2 implementation is in progress; it is not complete.
+
+Implemented and covered by CI:
+- Domain ID generation and parsing, Ed25519 metadata signing primitives.
+- Bounded length-prefixed framing and strict deterministic-CBOR encoding.
+- Typed control-plane envelopes and session sequence enforcement.
+- TLS 1.3 mutual authentication with operator-provisioned SPKI pins bound to Domain IDs.
+- Session greeting, protocol-version and capability negotiation.
+- Framed control channels with heartbeat and orderly close.
+- Two-domain integration test covering channel establishment, heartbeat exchange, reconnect, and availability of independently hosted local test services.
+- Signed metadata object encoding and verification, including domain/key binding, signature integrity, expiry, and configurable clock-skew checks.
+
+Not yet implemented:
+- Persistent anti-rollback state, revision acceptance, and authenticated withdrawal processing.
+- Daemon, CLI, operator configuration, key-file handling, and repeatable deployment.
+- A full partition test that stops the remote gateway while independently probing local services.
+- End-to-end service authentication/authorization and setup/recovery documentation.
+
+No phase is complete until all of its exit criteria are demonstrated.
