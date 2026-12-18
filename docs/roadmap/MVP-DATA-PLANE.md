@@ -120,8 +120,8 @@ A successful ping alone is insufficient. At least one real TCP application conne
 
 ## 9. Next implementation sequence
 
-1. Validate the manual WireGuard + static-route topology on two Linux network namespaces or two disposable Linux hosts.
-2. Add a repeatable lab runbook with exact routes and default-deny firewall policy.
-3. Test allowed and denied TCP flows, local service continuity, restart, and MTU.
-4. Repeat over the intended private IP-capable transport.
+1. Run the disposable [network-namespace lab](../operations/NETWORK-NAMESPACE-LAB.md) using `scripts/lab/two-domain-netns.sh`.
+2. Fix any failures in the manual WireGuard + static-route + nftables topology before adding automation.
+3. Extend the lab only for demonstrated gaps: restart behavior, MTU/large TCP transfers, and observability.
+4. Repeat the same acceptance checks on two disposable Linux hosts over the intended private IP-capable transport.
 5. Only after these tests pass, decide which configuration or policy should be represented in OFN metadata and what the daemon may safely automate.
