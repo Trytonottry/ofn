@@ -70,6 +70,51 @@ func TestWriteOutboxRecordDoesNotOverwrite(t *testing.T) {
 	}
 }
 
+func TestOutboxObjectIDCannotEscapeDirectory(t *testing.T) {
+	domainID := newTestDomain(t)
+	_, privateKey, err := identity.GenerateSigningKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	record, err := CreateAnnouncementRecord(Object{
+		DomainID: domainID, ObjectID: "../outside", ObjectType: "domain",
+		Revision: 1, IssuedAt: now.Unix(), ExpiresAt: now.Add(time.Hour).Unix(),
+		Payload: []byte("domain"),
+	}, privateKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	path, err := WriteOutboxRecord(directory, "../outside", 1, record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Dir(path) != directory {
+		t.Fatalf("outbox record escaped its directory: %s", path)
+	}
+}
+
+func TestWriteOutboxRecordRejectsFilenameIdentityMismatch(t *testing.T) {
+	domainID := newTestDomain(t)
+	_, privateKey, err := identity.GenerateSigningKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	record, err := CreateAnnouncementRecord(Object{
+		DomainID: domainID, ObjectID: "actual-id", ObjectType: "domain",
+		Revision: 4, IssuedAt: now.Unix(), ExpiresAt: now.Add(time.Hour).Unix(),
+		Payload: []byte("domain"),
+	}, privateKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WriteOutboxRecord(t.TempDir(), "different-id", 4, record); err == nil {
+		t.Fatal("expected mismatched outbox identity to be rejected")
+	}
+}
+
 func TestReadOutboxRejectsCorruptRecord(t *testing.T) {
 	directory := t.TempDir()
 	if err := os.WriteFile(filepath.Join(directory, "bad.cbor"), []byte("not cbor"), 0o600); err != nil {
