@@ -144,9 +144,19 @@ Implemented and covered by CI:
 - Persistent metadata revision state with atomic file replacement, idempotent announcements, rollback rejection, and durable withdrawal tombstones.
 - Domain-separated Ed25519 withdrawal signatures and control-plane payload processing for metadata announcements/withdrawals.
 
+Implemented and covered by CI (continued):
+- Initial `ofnd` runtime with strict JSON configuration parsing and local TLS private-key permission checks.
+- Inbound listener and outbound peer dial/reconnect loop for one operator-configured peer.
+- TLS 1.3 mutual authentication, pinned peer identity, session negotiation, heartbeat, graceful shutdown, and bounded connection handling.
+- Runtime processing of authenticated metadata announcements and withdrawals into the persistent revision store.
+- Configuration validation tests, including rejection of permissive TLS private-key permissions.
+- Initial deployment and configuration documentation with a sample JSON configuration.
+
 Not yet implemented:
-- Daemon, CLI, operator configuration, key-file handling, and repeatable deployment.
-- A full partition test that stops the remote gateway while independently probing local services.
-- End-to-end service authentication/authorization and setup/recovery documentation.
+- `ofnctl` for Domain ID/key generation, peer configuration management, and local status.
+- Multiple peers per daemon and local metadata publication/signing.
+- A full daemon-level partition test that stops the remote gateway while independently probing local services.
+- systemd packaging, upgrade/recovery procedures, and operational observability beyond structured logs.
+- End-to-end service authentication/authorization and service discovery.
 
 No phase is complete until all of its exit criteria are demonstrated.
