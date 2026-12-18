@@ -81,16 +81,32 @@ Fixed encoding vectors and negative tests MUST cover these rules before the firs
 
 Signatures MUST cover the deterministic encoded metadata payload and an explicit domain-separation context identifying the OFN object type and protocol family. Implementations MUST NOT sign arbitrary map encodings or re-serialized untrusted input.
 
-### 5. Initial message set
+### 5. Initial message set and wire envelope
 
 Implement only the RFC-0004 messages needed by the first test plan:
-- greeting / protocol version;
-- capability exchange;
+- greeting, including protocol version range and capability advertisement;
 - metadata announcement;
 - metadata withdrawal;
 - heartbeat;
-- error;
-- close.
+- structured error;
+- orderly session close.
+
+Capability negotiation is carried in the greeting for the initial profile; a separate capability-update message is not defined. Unknown optional capabilities are ignored by negotiation logic; unknown mandatory capabilities fail negotiation. Capability advertisement does not grant authorization.
+
+Every control message uses a deterministic-CBOR envelope with:
+- `version`: unsigned 16-bit envelope version, initially `1`;
+- `type`: one of the defined message discriminators;
+- `session_epoch`: 128-bit cryptographically random session identifier;
+- `sequence`: positive unsigned 64-bit session-scoped sequence number;
+- `payload`: a byte string containing the deterministic-CBOR encoding of the typed payload.
+
+The nested payload encoding keeps message-specific schemas strict: unknown fields are rejected by the common codec. The initial message discriminators are `greeting`, `metadata_announcement`, `metadata_withdrawal`, `heartbeat`, `error`, and `close`. Unknown message types are rejected; no remote operation is inferred from an unknown type.
+
+The greeting carries the protocol family identifier, supported minimum/maximum protocol versions, sender Domain ID, bounded capability identifiers with mandatory/optional flags, and an optional bounded implementation identifier. The receiver MUST compare the sender Domain ID with the authenticated TLS channel identity before accepting the greeting.
+
+Metadata announcements carry an opaque RFC-0001 signed metadata object; metadata withdrawal carries an object identifier, non-zero revision, and Ed25519 signature. Cryptographic verification, signer scope, revision/freshness checks, and local authorization remain the responsibility of the metadata-processing layer and MUST occur before state changes.
+
+The common envelope requires a non-zero session epoch and positive sequence number. Session sequence/replay enforcement is performed by the session state machine, not by the serialization codec. The initial schema limits capability count to 64, capability identifiers to 128 ASCII characters, implementation identifiers to 128 bytes, error details to 512 bytes, and signed metadata payloads to 768 KiB. The outer encoded message remains subject to the 1 MiB codec/frame limit.
 
 Do not implement arbitrary RPC, route announcements, route installation, forwarding, remote configuration, user provisioning, or service authorization in this milestone.
 
