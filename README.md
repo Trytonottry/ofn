@@ -56,6 +56,8 @@ Governance, security, observability, and configuration are cross-cutting concern
 - [Threat model](docs/security/THREAT-MODEL.md)
 - [Governance](docs/governance/GOVERNANCE.md)
 - [Roadmap](docs/roadmap/ROADMAP.md)
+- [ofnd operations](docs/operations/OFND.md)
+- [ofnctl provisioning CLI](docs/operations/OFNCTL.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
