@@ -68,15 +68,24 @@ func TestChannelEstablishExchangeAndClose(t *testing.T) {
 		t.Fatalf("server establish: %v", err)
 	}
 
+	type receiveResult struct {
+		payload any
+		err     error
+	}
+	heartbeatReceived := make(chan receiveResult, 1)
+	go func() {
+		payload, err := server.Receive()
+		heartbeatReceived <- receiveResult{payload: payload, err: err}
+	}()
 	if err := client.Send(control.Heartbeat{}); err != nil {
 		t.Fatal(err)
 	}
-	payload, err := server.Receive()
-	if err != nil {
-		t.Fatal(err)
+	heartbeat := <-heartbeatReceived
+	if heartbeat.err != nil {
+		t.Fatal(heartbeat.err)
 	}
-	if _, ok := payload.(*control.Heartbeat); !ok {
-		t.Fatalf("received payload type %T, want *control.Heartbeat", payload)
+	if _, ok := heartbeat.payload.(*control.Heartbeat); !ok {
+		t.Fatalf("received payload type %T, want *control.Heartbeat", heartbeat.payload)
 	}
 
 	closeDone := make(chan error, 1)
