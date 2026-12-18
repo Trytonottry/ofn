@@ -11,8 +11,8 @@ go build -trimpath -ldflags="-s -w" -o ofnctl ./cmd/ofnctl
 ## Generate a domain identity
 
 ```sh
-sudo install -d -m 0700 /etc/ofn/identity
-sudo ./ofnctl identity init -dir /etc/ofn/identity
+sudo install -d -o ofn -g ofn -m 0700 /etc/ofn/identity
+sudo -u ofn ./ofnctl identity init -dir /etc/ofn/identity
 ```
 
 The command creates:
@@ -28,8 +28,8 @@ The private key is not printed. Keep it secret and include it in encrypted backu
 ## Generate the gateway TLS identity
 
 ```sh
-sudo install -d -m 0700 /etc/ofn/tls
-sudo ./ofnctl tls init -dir /etc/ofn/tls -common-name ofn-gateway
+sudo install -d -o ofn -g ofn -m 0700 /etc/ofn/tls
+sudo -u ofn ./ofnctl tls init -dir /etc/ofn/tls -common-name ofn-gateway
 ```
 
 The command creates a self-signed Ed25519 certificate and PKCS#8 PEM private key:
@@ -77,7 +77,7 @@ Create a payload file containing the opaque application metadata bytes, then que
   -outbox /var/lib/ofn/outbox
 ```
 
-The command reads the local `domain-id` and raw Ed25519 private key, checks that the key file is regular and mode `0600` or stricter, signs the metadata object, and writes an immutable CBOR record into the outbox. Increment the revision for every changed object. Reusing an existing object/revision/type record is rejected rather than overwritten.
+Run the command as the `ofn` account that owns the identity and outbox. It reads the local `domain-id` and raw Ed25519 private key, checks that the key file is regular and mode `0600` or stricter, signs the metadata object, and writes an immutable CBOR record into the outbox. Increment the revision for every changed object. Reusing an existing object/revision/type record is rejected rather than overwritten.
 
 Withdraw a previously published object at its current revision:
 
