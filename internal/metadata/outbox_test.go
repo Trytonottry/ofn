@@ -136,6 +136,16 @@ func TestReadOutboxEnforcesTotalSizeLimit(t *testing.T) {
 	}
 }
 
+func TestReadOutboxRejectsPermissiveDirectory(t *testing.T) {
+	directory := t.TempDir()
+	if err := os.Chmod(directory, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadOutbox(directory); err == nil {
+		t.Fatal("expected group/world-writable outbox directory to be rejected")
+	}
+}
+
 func TestReadOutboxRejectsCorruptRecord(t *testing.T) {
 	directory := t.TempDir()
 	if err := os.WriteFile(filepath.Join(directory, "bad.cbor"), []byte("not cbor"), 0o600); err != nil {
