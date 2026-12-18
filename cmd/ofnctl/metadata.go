@@ -76,6 +76,13 @@ func runMetadataPublish(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	payloadInfo, err := os.Stat(*payloadPath)
+	if err != nil {
+		return fmt.Errorf("stat metadata payload: %w", err)
+	}
+	if !payloadInfo.Mode().IsRegular() || payloadInfo.Size() <= 0 || payloadInfo.Size() > metadata.MaxPayloadSize {
+		return fmt.Errorf("metadata payload must be a regular file between 1 byte and %d bytes", metadata.MaxPayloadSize)
+	}
 	payload, err := os.ReadFile(*payloadPath)
 	if err != nil {
 		return fmt.Errorf("read metadata payload: %w", err)
