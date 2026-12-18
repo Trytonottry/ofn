@@ -6,7 +6,7 @@ This runbook deploys the current experimental OFN prototype as two independently
 - **Domain B** initiates the connection to Domain A.
 - Both gateways authenticate the other side with TLS 1.3 mutual authentication and an out-of-band SPKI pin bound to the expected Domain ID.
 
-This validates the control channel and heartbeat only. The current daemon does not expose a metadata publication command, service discovery, service access, routing, or traffic forwarding. Do not treat a successful connection as authorization to access remote services.
+This validates the control channel, heartbeat, signed metadata publication, and withdrawal. Metadata payloads are opaque bytes at this stage; the prototype does not provide service discovery, service access, routing, or traffic forwarding. Do not treat metadata acceptance or a successful connection as authorization to access remote services.
 
 ## 1. Build the binaries
 
@@ -89,6 +89,7 @@ Create `/etc/ofn/ofnd.json` on Domain A. Replace the peer values with the verifi
   "peer_tls_spki_sha256": "DOMAIN_B_TLS_SPKI_SHA256",
   "peer_metadata_public_key_file": "/etc/ofn/peer-metadata.pub",
   "state_file": "/var/lib/ofn/metadata.cbor",
+  "outbox_directory": "/var/lib/ofn/outbox",
   "implementation": "ofnd-lab"
 }
 ```
@@ -148,9 +149,39 @@ sudo -u ofn ./ofnd -config /etc/ofn/ofnd.json
 
 Both sides should log `peer session established`. The session uses TLS 1.3 mutual authentication, validates the configured SPKI pin and expected Domain ID, negotiates the OFN control protocol, and exchanges heartbeats.
 
-For a first lab run, keep both processes in the foreground so shutdown and errors are visible. Stop them with SIGINT (Ctrl-C). Do not start multiple daemon processes against the same state file.
+For a first lab run, keep both processes in the foreground so shutdown and errors are visible. Do not start multiple daemon processes against the same state file or outbox directory.
 
-## 7. Failure and recovery checks
+## 7. Publish and withdraw metadata
+
+On Domain A, create an opaque payload file. This example uses JSON bytes, but OFN does not currently interpret the payload schema:
+
+```sh
+printf '%s\n' '{"name":"Domain A","description":"Experimental OFN domain"}' > /tmp/domain-a.json
+sudo -u ofn ./ofnctl metadata publish \
+  -object-id domain-info \
+  -type domain \
+  -revision 1 \
+  -payload /tmp/domain-a.json \
+  -expires-in 24h \
+  -outbox /var/lib/ofn/outbox
+```
+
+While the control session is active, Domain A's daemon scans the outbox and sends the new record. Domain B should log `metadata control payload accepted`. Its persistent state file records the accepted signed object and revision.
+
+Withdraw the same revision from Domain A:
+
+```sh
+sudo -u ofn ./ofnctl metadata withdraw \
+  -object-id domain-info \
+  -revision 1 \
+  -outbox /var/lib/ofn/outbox
+```
+
+Domain B should log another accepted metadata control payload. The withdrawal creates a persistent tombstone. The outbox retains both records and replays them on reconnect; receiver-side idempotency makes this safe. There is no delivery ACK, per-peer delivery cursor, or outbox cleanup yet.
+
+For a negative test, alter one byte in the signed metadata record in a disposable lab copy before publication. The receiver must reject it and log `metadata control payload rejected`; never corrupt the only copy of a real domain's outbox.
+
+## 8. Failure and recovery checks
 
 Perform these checks in order:
 
@@ -166,7 +197,7 @@ Record logs and exact commit IDs with the test results. A successful heartbeat p
 
 - One explicitly configured peer per daemon process.
 - Domain B initiates the connection; Domain A accepts it. Avoid configuring both sides to initiate simultaneous connections.
-- No local metadata publication/signing command is available yet. The daemon can validate and persist correctly formed incoming metadata control messages, but this runbook does not claim an end-to-end metadata exchange.
+- Metadata publication uses an immutable local outbox and replay on each session. There are no delivery acknowledgements, per-peer cursors, or automatic outbox garbage collection.
 - No service discovery, service authentication/authorization, route exchange, forwarding, or firewall changes.
 - No automatic certificate renewal, key rotation, peer enrollment, or recovery workflow.
 - No independent security review; this is a lab prototype, not a production-ready federation deployment.
