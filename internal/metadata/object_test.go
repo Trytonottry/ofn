@@ -126,13 +126,13 @@ func TestSignRejectsInvalidMetadata(t *testing.T) {
 
 func testObject(domainID identity.DomainID, issuedAt time.Time) Object {
 	return Object{
-		DomainID: domainID,
-		ObjectID: "domain-info",
+		DomainID:   domainID,
+		ObjectID:   "domain-info",
 		ObjectType: "domain",
-		Revision: 1,
-		IssuedAt: issuedAt.Unix(),
-		ExpiresAt: issuedAt.Add(time.Hour).Unix(),
-		Payload: []byte("domain payload"),
+		Revision:   1,
+		IssuedAt:   issuedAt.Unix(),
+		ExpiresAt:  issuedAt.Add(time.Hour).Unix(),
+		Payload:    []byte("domain payload"),
 	}
 }
 
