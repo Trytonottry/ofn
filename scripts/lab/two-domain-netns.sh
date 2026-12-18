@@ -74,7 +74,7 @@ ip -n ofn-gw-b link set underlay-b up
 
 for ns in ofn-gw-a ofn-gw-b; do
   ip netns exec "$ns" sysctl -q -w net.ipv4.ip_forward=1
-fi
+done
 
 # WireGuard is the data plane. OFN control-plane credentials are deliberately
 # not involved in this manual MVP profile.
