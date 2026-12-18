@@ -61,6 +61,7 @@ func TestGatewayLossDoesNotInterruptLocalServices(t *testing.T) {
 	defer stopServer()
 	serverResult := make(chan error, 1)
 	go func() { serverResult <- nodeB.Run(serverCtx) }()
+	waitForTCPListener(t, peerAddress)
 
 	clientCtx, stopClient := context.WithCancel(context.Background())
 	defer stopClient()
@@ -112,4 +113,18 @@ func assertLocalServiceReachable(t *testing.T, listener net.Listener) {
 		t.Fatalf("local service %s became unreachable: %v", listener.Addr(), err)
 	}
 	_ = connection.Close()
+}
+
+func waitForTCPListener(t *testing.T, address string) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		connection, err := net.DialTimeout("tcp", address, 100*time.Millisecond)
+		if err == nil {
+			_ = connection.Close()
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("listener %s did not become ready", address)
 }
