@@ -43,12 +43,16 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return runTLS(args[1:], stdout, stderr)
 	case "config":
 		return runConfig(args[1:], stdout, stderr)
+	case "metadata":
+		return runMetadata(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprintln(stdout, "Usage: ofnctl <identity|tls|config> <command> [options]")
 		fmt.Fprintln(stdout, "  identity init       generate a Domain ID and Ed25519 metadata key pair")
 		fmt.Fprintln(stdout, "  tls init            generate a dual-purpose TLS certificate and private key")
 		fmt.Fprintln(stdout, "  tls fingerprint     print a certificate's SHA-256 SPKI fingerprint")
 		fmt.Fprintln(stdout, "  config check        validate ofnd configuration, TLS keys, and state")
+		fmt.Fprintln(stdout, "  metadata publish    sign and queue a metadata announcement")
+		fmt.Fprintln(stdout, "  metadata withdraw   sign and queue a metadata withdrawal")
 		return nil
 	default:
 		return fmt.Errorf("unknown command group %q", args[0])
